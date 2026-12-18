@@ -1,7 +1,7 @@
 //! The boot report on UART0 and the USB serial port, for bring-up and the
 //! field.
 //!
-//! Lines are plain text at 115200 8N1 on J3 (TX pad 1). A failure line
+//! Lines are plain text at 115200 8N1 on J3 (TX, pin 6). A failure line
 //! starts `FAIL Ennn`, with the stable code from
 //! [`fastprom_core::FailureCode`], then the error and each of its causes,
 //! and is repeated every two seconds so an adapter attached later still

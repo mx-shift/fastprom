@@ -112,8 +112,9 @@ chip comes up in a model of the mask ROM's serial loader instead, with no
 USB, and `sim-serial.js` puts `navigator.serial`'s shape on its UART: a
 port whose stream polls the simulator and lets its time pass when quiet.
 The model has only what recovery asks of the mask ROM (`10-updates.md`,
-"Recovery"): sync, `GET` (version 0x10), `GID`, reads and writes of SRAM
-behind AGM's memory-mode byte, `GO`, and `READOUT UNPROTECT`, with read
+"Recovery"): sync, `GET` (version 0x20, as the rev A boards' chips
+answer), `GID`, reads and writes of SRAM, `GO`, and `READOUT UNPROTECT`,
+with read
 protection on while the option bytes' RDP is erased. `GO` to a recovery
 loader whose header checks starts `fastprom-core`'s loader server on the
 simulated flash and option bytes; `GO` anywhere else and the chip is quiet

@@ -2,9 +2,9 @@
 //! mask-ROM serial loader (`docs/10-updates.md`, "Recovery";
 //! `fastprom_core::recovery` has the protocol and the evidence for it).
 //!
-//! The user wires a 3.3 V USB-UART adapter to J3 (pad 1 TX to the
-//! adapter's RX, pad 2 RX to its TX, pad 3 GND), bridges BOOT0 (pad 4) to
-//! 3.3 V (pad 5) and resets the board. Then [`recover`]:
+//! The user wires a 3.3 V USB-UART adapter to J3 (pin 6 TX to the
+//! adapter's RX, pin 5 RX to its TX, pin 4 GND), holds BOOT0 (pin 2) at
+//! 3.3 V (pin 1) and resets the board. Then [`recover`]:
 //!
 //! 1. syncs and asks `GET` who is answering: the mask ROM (version at most
 //!    0x10), or FastPROM's recovery loader already running (a second try
@@ -42,8 +42,9 @@ use fastprom_core::memmap::{
     RECOVERY_BASE, RECOVERY_ENTRY, SECTOR,
 };
 use fastprom_core::recovery::{
-    LoaderHeader, CMD_GID, CMD_GO, CMD_READ, CMD_READOUT_UNPROTECT, CMD_WRITE, DEVICE_ID,
-    LOADER_VERSION, MASK_ROM_MAX_VERSION, MAX_FRAME, MMODE_SRAM, OPTION_BYTES,
+    LoaderHeader, CMD_GID, CMD_GO, CMD_READ, CMD_READOUT_UNPROTECT, CMD_READ_EXTENDED, CMD_WRITE,
+    CMD_WRITE_EXTENDED, DEVICE_ID, LOADER_VERSION, MASK_ROM_MAX_VERSION, MAX_FRAME, MMODE_SRAM,
+    OPTION_BYTES, ROM_BOOTER_VERSION,
 };
 
 use crate::an3155::{Loader, LoaderError, OPTIONS_MS};
@@ -89,11 +90,11 @@ impl core::fmt::Display for RecoveryError {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::NoAnswer => f.write_str(
-                "No answer from the board's boot loader. Check the wiring: J3 pad 1 (TX) to \
-                 the adapter's RX, pad 2 (RX) to its TX, pad 3 to GND; a 3.3 V adapter. Check \
-                 that BOOT0 (pad 4) is bridged to 3.3 V (pad 5), then reset the board (pulse \
-                 pad 6, NRST, to GND, or power it off and on) with the bridge in place, and \
-                 try again.",
+                "No answer from the board's boot loader. Check the wiring: J3 pin 6 (TX) to \
+                 the adapter's RX, pin 5 (RX) to its TX, pin 4 to GND; a 3.3 V adapter. Check \
+                 that BOOT0 (pin 2) is held at 3.3 V (pin 1), then reset the board (pull pin \
+                 8, NRST, to GND, or power it off and on) with BOOT0 still high, and try \
+                 again.",
             ),
             Self::WrongDevice(id) => write!(
                 f,
@@ -301,6 +302,8 @@ struct Run<'a, 'p, P> {
     l: &'a mut Loader<P>,
     progress: Progress<'p>,
     report: Report,
+    /// The mask ROM's memory-mode byte for SRAM, if its version takes one.
+    rom_mmode: Option<u8>,
 }
 
 /// Try `$op` (an expression of `$run.l`) up to [`ATTEMPTS`] times, with a
@@ -339,12 +342,19 @@ impl<P: SerialPort> Run<'_, '_, P> {
 
     async fn identify(&mut self) -> Result<bool, RecoveryError> {
         let get = retry!(self, self.l.get())?;
-        let mask_rom = if get.version <= MASK_ROM_MAX_VERSION {
-            for c in [CMD_GID, CMD_READ, CMD_WRITE, CMD_GO] {
-                if !get.commands.contains(&c) {
+        let mask_rom = if get.version <= MASK_ROM_MAX_VERSION || get.version == ROM_BOOTER_VERSION {
+            let has = |c: &u8| get.commands.contains(c);
+            for (c, alt) in [
+                (CMD_GID, CMD_GID),
+                (CMD_READ, CMD_READ_EXTENDED),
+                (CMD_WRITE, CMD_WRITE_EXTENDED),
+                (CMD_GO, CMD_GO),
+            ] {
+                if !has(&c) && !has(&alt) {
                     return Err(RecoveryError::MissingCommand(c));
                 }
             }
+            self.rom_mmode = (get.version <= MASK_ROM_MAX_VERSION).then_some(MMODE_SRAM);
             true
         } else if get.version == LOADER_VERSION {
             false
@@ -366,8 +376,17 @@ impl<P: SerialPort> Run<'_, '_, P> {
     }
 
     /// The mask ROM's part: protection, the upload, GO.
+    /// Speak to the mask ROM in its dialect: with a memory-mode byte or
+    /// without, as its version says.
+    fn rom_dialect(&mut self) {
+        match self.rom_mmode {
+            Some(m) => self.l.mask_rom(m),
+            None => self.l.plain(),
+        }
+    }
+
     async fn upload(&mut self, img: &RecoveryImage) -> Result<(), RecoveryError> {
-        self.l.mask_rom(MMODE_SRAM);
+        self.rom_dialect();
         // A read the mask ROM refuses: read protection is on.
         if !retry!(self, self.readable())? {
             let get = retry!(self, self.l.get())?;
@@ -383,7 +402,7 @@ impl<P: SerialPort> Run<'_, '_, P> {
                     "after READOUT UNPROTECT the mask ROM did not answer again".into(),
                 ));
             }
-            self.l.mask_rom(MMODE_SRAM);
+            self.rom_dialect();
             if !retry!(self, self.readable())? {
                 return Err(RecoveryError::Check(
                     "the chip is still read protected after READOUT UNPROTECT".into(),
@@ -538,6 +557,7 @@ pub async fn recover<P: SerialPort>(
         l,
         progress,
         report: Report::default(),
+        rom_mmode: Some(MMODE_SRAM),
     };
     run.l.plain();
     run.sync().await?;

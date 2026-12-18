@@ -326,12 +326,20 @@ impl Target for Board {
 
 // ---- the mask ROM -----------------------------------------------------------
 
-/// The mask ROM's version in the model: the highest AGM's flasher treats as
-/// the mask ROM (`fastprom_core::recovery::MASK_ROM_MAX_VERSION`).
-pub const MASK_ROM_VERSION: u8 = recovery::MASK_ROM_MAX_VERSION;
-/// The commands the model's `GET` lists: AN3155's `GET`, `GET VERSION`,
+/// The mask ROM's version in the model, by default: the rev A boards'
+/// (`fastprom_core::recovery::ROM_BOOTER_VERSION`).
+pub const MASK_ROM_VERSION: u8 = recovery::ROM_BOOTER_VERSION;
+/// What that mask ROM's `GET` lists, as the first board answered: AGM's
+/// `boot.c` list, extended read and write (0x13, 0x33) in place of `READ`
+/// and `WRITE`, which it takes all the same.
+pub const MASK_ROM_COMMANDS: [u8; 14] = [
+    0x00, 0x01, 0x02, 0x13, 0x33, 0x44, 0x21, 0x63, 0x73, 0x82, 0x92, 0xA2, 0xA3, 0xA1,
+];
+/// What a mask ROM of the older dialect lists (a version of at most
+/// `fastprom_core::recovery::MASK_ROM_MAX_VERSION`, which takes a
+/// memory-mode byte after each address): AN3155's `GET`, `GET VERSION`,
 /// `GID`, `READ`, `GO`, `WRITE`, `READOUT UNPROTECT`.
-pub const MASK_ROM_COMMANDS: [u8; 7] = [0x00, 0x01, 0x02, 0x11, 0x21, 0x31, 0x92];
+pub const MMODE_ROM_COMMANDS: [u8; 7] = [0x00, 0x01, 0x02, 0x11, 0x21, 0x31, 0x92];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Rom {
@@ -369,6 +377,7 @@ enum RomEvent {
 
 /// The mask ROM model: what recovery relies on, and no more.
 struct MaskRom {
+    version: u8,
     state: Rom,
     addr: u32,
     sum: u8,
@@ -376,13 +385,19 @@ struct MaskRom {
 }
 
 impl MaskRom {
-    fn new() -> Self {
+    fn new(version: u8) -> Self {
         Self {
+            version,
             state: Rom::Unsynced,
             addr: 0,
             sum: 0,
             buf: Vec::new(),
         }
+    }
+
+    /// A memory-mode byte follows each read's and write's address.
+    const fn mmode(&self) -> bool {
+        self.version <= recovery::MASK_ROM_MAX_VERSION
     }
 
     fn feed(&mut self, b: u8, board: &Board, out: &mut Vec<u8>) -> RomEvent {
@@ -400,8 +415,13 @@ impl MaskRom {
             }
             Rom::Complement(c) => match c {
                 CMD_GET => {
-                    out.extend([ACK, MASK_ROM_COMMANDS.len() as u8, MASK_ROM_VERSION]);
-                    out.extend(MASK_ROM_COMMANDS);
+                    let cmds: &[u8] = if self.mmode() {
+                        &MMODE_ROM_COMMANDS
+                    } else {
+                        &MASK_ROM_COMMANDS
+                    };
+                    out.extend([ACK, cmds.len() as u8, self.version]);
+                    out.extend(cmds);
                     out.push(ACK);
                     Rom::Idle
                 }
@@ -456,7 +476,13 @@ impl MaskRom {
                 } else {
                     self.addr = addr;
                     out.push(ACK);
-                    Rom::Mode { cmd, mode: None }
+                    if self.mmode() {
+                        Rom::Mode { cmd, mode: None }
+                    } else if cmd == CMD_READ {
+                        Rom::ReadCount { count: None }
+                    } else {
+                        Rom::WriteCount
+                    }
                 }
             }
             Rom::Mode { cmd, mode: None } => Rom::Mode { cmd, mode: Some(b) },
@@ -617,6 +643,8 @@ pub struct SimDevice {
     connected: bool,
     enumerations: u32,
     boot0: bool,
+    /// The mask ROM's `GET` version.
+    rom_version: u8,
     uart: Uart,
     /// Bytes the board has sent on UART0 that the host has not read.
     uart_out: VecDeque<u8>,
@@ -684,6 +712,7 @@ impl SimDevice {
             connected: false,
             enumerations: 0,
             boot0: false,
+            rom_version: MASK_ROM_VERSION,
             uart: Uart::Silent,
             uart_out: VecDeque::new(),
             uart_quiet: 0,
@@ -772,11 +801,17 @@ impl SimDevice {
         if self.boot0 {
             self.drop_bus();
             self.board.served.set(None);
-            self.uart = Uart::MaskRom(MaskRom::new());
+            self.uart = Uart::MaskRom(MaskRom::new(self.rom_version));
         } else {
             self.uart = Uart::Silent;
             self.boot();
         }
+    }
+
+    /// The version the mask ROM answers `GET` with, from the next reset:
+    /// [`MASK_ROM_VERSION`] unless set.
+    pub fn set_rom_version(&mut self, version: u8) {
+        self.rom_version = version;
     }
 
     /// Bridge (or unbridge) BOOT0 to 3.3 V: read at the next reset.

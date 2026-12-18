@@ -415,15 +415,17 @@ USB-UART adapter:
 2. The page opens the port at 115200 8E1 and runs
    `fastprom_host::recovery::recover`:
    - sync (`0x7F`, the mask ROM measures the baud rate on it), `GET`
-     (version at most `0x10` is the mask ROM; FastPROM's recovery loader
-     answers `0x46`; anything else is refused), `GID` (must be
+     (`0x20` is the mask ROM of the rev A boards' AG32s, and so is a
+     version of at most `0x10`, the older dialect AGM's flasher expects;
+     FastPROM's recovery loader answers `0x46`; anything else is refused), `GID` (must be
      `0x4020_0001`, the AG32VF303; anything else is refused before a byte
      is written);
    - with the mask ROM: a one-byte read of SRAM, which a read-protected
      chip refuses, and then `READOUT UNPROTECT` (the chip erases its flash
      and resets; sync again); the recovery loader (`fw/fastprom-recovery`,
      4,372 bytes) written into SRAM at `0x2001_0000` 256 bytes at a time,
-     each read back, with AGM's memory-mode byte after each address; `GO`
+     each read back (a mask ROM of version `0x10` or less takes AGM's
+     memory-mode byte after each address; `0x20` takes none); `GO`
      to its entry, `0x2001_0020`; sync with the loader;
    - from here FastPROM's own code (`fastprom_core::recovery::server` on
      the board, over the DFU stage's flash routines): the application

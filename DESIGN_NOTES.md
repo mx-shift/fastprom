@@ -1116,8 +1116,15 @@ AGM publishes nothing about that loader; what it does is inferred from
 AGM's own tools, and recovery is built to need as little of it as
 possible: only what AGM's tools themselves ask of it.
 
-**What the mask ROM is inferred to be, and the evidence.**
+**What the mask ROM is, and the evidence.**
 
+- **Measured on the first rev A board** (`tools/ag32_probe.py`): `GET`
+  answers version `0x20` and the commands 00 01 02 13 33 44 21 63 73 82
+  92 A2 A3 A1, which is `boot.c`'s `getInfomationCmd` list (below) built
+  with extended read and write; `GID` answers `0x4020_0001`; `READ`
+  (`0x11`) of SRAM is acknowledged, with no memory-mode byte after the
+  address, so a fresh chip is not read protected. The mask ROM is a build
+  of AGM's `boot.c`.
 - **ST's AN3155 USART protocol.** AGM's flasher
   (`packages/tool-agrv_flashloader/bin/agrv32flash`, an x86-64 ELF with
   its symbols) is a fork of `stm32flash`: its usage text, its messages
@@ -1135,8 +1142,9 @@ possible: only what AGM's tools themselves ask of it.
   (`builder/main.py`, `boot_version = "0x10"`; `common.py`,
   `upload.boot_address`), and `dfu_uart.bin` (5,296 bytes) is the booter it
   uploads; boot.c answers `GET` with `BOOT_VERSION` `0x20` plus the
-  interface. So the mask ROM answers `GET` with a version of at most
-  `0x10`, and every AgRV_pio flash goes through the booter.
+  interface less one, `0x20` over UART. AgRV_pio's tools upload the booter
+  to a mask ROM of version `0x10` or less; to the rev A boards' `0x20` they
+  talk directly.
 - **AGM's `examples/uart_master`**, firmware for one AG32 to program
   another, says the same from the other side: for a loader version below
   `0x20` (`DFU_MIN_VERSION`) it caps the baud rate at 200 kbaud, sends a
@@ -1148,7 +1156,8 @@ possible: only what AGM's tools themselves ask of it.
   ROM and starts again.
 - **The memory-mode byte.** The flasher's `agrv32_need_mmode`: device
   `0x4020_0001`, loader version at most `0x10`, and the device table's
-  flag 4; then `agrv32_get_mmode` sends 0 for SRAM, 1 for flash, 2 for the
+  flag 4 (so never to the rev A boards' `0x20`); then
+  `agrv32_get_mmode` sends 0 for SRAM, 1 for flash, 2 for the
   option bytes, 3 for system memory, as the command-and-complement pair
   after the address, acknowledged. Its device table (in `.data`) gives
   the ranges: SRAM `0x2000_0000`-`0x2002_0000`, flash from `0x8000_0000`,
@@ -1184,7 +1193,7 @@ ROM can write flash and option bytes itself, but nothing AGM ships relies
 on it: both tools upload the booter to any loader of version `0x10` or
 less. So recovery asks the mask ROM for exactly what both tools do before
 they hand over - sync, `GET`, `GID`, `READ` and `WRITE MEMORY` to SRAM
-behind memory mode 0, `GO`, and `READOUT UNPROTECT` when the probe read is
+(behind memory mode 0 for a version of `0x10` or less), `GO`, and `READOUT UNPROTECT` when the probe read is
 refused - and hands over to a loader of its own, since AGM's booter has no
 licence and cannot be shipped. `fastprom-recovery` speaks the same
 AN3155 framing (version `0x46`, and AGM's `0xA2` and `0xA3`), and its

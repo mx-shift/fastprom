@@ -193,6 +193,37 @@ fn provisions_a_blank_board_that_then_boots() {
 }
 
 #[test]
+fn a_mask_rom_that_takes_a_memory_mode_byte_is_provisioned_too() {
+    // A loader version of at most 0x10, as AGM's flasher expects of the
+    // mask ROM: the same procedure, with memory mode 0 after each address.
+    let f = files("A");
+    let img = image(&f, true);
+    let mut d = SimDevice::blank(config("A"));
+    d.set_rom_version(fastprom_core::recovery::MASK_ROM_MAX_VERSION);
+    d.set_boot0(true);
+    d.power_on();
+    let r = recover(&mut d, &img).expect("recovery");
+    assert_eq!(r.found, "the mask ROM");
+    assert!(r.uploaded);
+    assert_eq!(r.retries, 0);
+    check_flash(&d, &f, true);
+    assert_eq!(boot_normally(&mut d).mode, Mode::Application);
+}
+
+#[test]
+fn an_unknown_loader_version_is_refused_before_anything_is_written() {
+    let f = files("A");
+    let img = image(&f, true);
+    let mut d = SimDevice::blank(config("A"));
+    d.set_rom_version(0x30);
+    d.set_boot0(true);
+    d.power_on();
+    let e = recover(&mut d, &img).unwrap_err();
+    assert!(matches!(e, RecoveryError::UnknownLoader(0x30)), "{e:?}");
+    assert_eq!(d.board().options(), [0xFF; 128], "nothing written");
+}
+
+#[test]
 fn without_a_fabric_it_provisions_the_dfu_stage_alone() {
     let f = files("A");
     let img = image(&f, false);
@@ -251,7 +282,7 @@ fn nothing_answers_without_boot0() {
     assert!(!d.connected(), "a blank chip runs nothing: no USB either");
     let e = recover(&mut d, &img).unwrap_err();
     assert_eq!(e, RecoveryError::NoAnswer);
-    assert!(e.to_string().contains("BOOT0 (pad 4)"), "{e}");
+    assert!(e.to_string().contains("BOOT0 (pin 2)"), "{e}");
 }
 
 #[test]

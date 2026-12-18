@@ -1,7 +1,8 @@
 """Read-only probe of the AG32's mask-ROM loader on UART0 (J3), opened as
 the update page's recovery opens it: 115200 8E1, sync, GET, GID, then a
-one-byte read of SRAM at 0x2001_0000 in memory mode 0, which a
-read-protected chip refuses. Writes nothing to the chip. Python's standard
+one-byte read of SRAM at 0x2001_0000, which a read-protected chip
+refuses (a loader of version 0x10 or less takes memory mode 0 after the
+address; the rev A boards' version 0x20 takes none). Writes nothing to the chip. Python's standard
 library only, so it runs on any Linux bench machine.
 
 Clip the fixture on (BOOT0 held high), power the board, then:
@@ -69,10 +70,14 @@ cmd(0x00, "GET")
 n = read(1, 500)[0]
 body = read(n + 1, 500)
 ack("GET end")
-print(f"GET: version {body[0]:#04x}, commands {' '.join(f'{c:02x}' for c in body[1:])}")
-need = {0x02: "GID", 0x11: "READ", 0x31: "WRITE", 0x21: "GO", 0x92: "READOUT UNPROTECT"}
-for c, name in need.items():
-    print(f"  {name:18s} {'listed' if c in body[1:] else 'MISSING'}")
+version, cmds = body[0], body[1:]
+print(f"GET: version {version:#04x}, commands {' '.join(f'{c:02x}' for c in cmds)}")
+need = {"GID": (0x02,), "READ": (0x11, 0x13), "WRITE": (0x31, 0x33), "GO": (0x21,),
+        "READOUT UNPROTECT": (0x92,)}
+for name, codes in need.items():
+    got = [c for c in codes if c in cmds]
+    print(f"  {name:18s} {'listed as ' + ', '.join(f'{c:#04x}' for c in got) if got else 'MISSING'}")
+mmode = version <= 0x10
 
 cmd(0x02, "GID")
 n = read(1, 500)[0]
@@ -85,7 +90,7 @@ addr = 0x2001_0000
 os.write(fd, bytes([0x11, 0xEE]))
 r = read(1, 500)
 if r != bytes([ACK]):
-    print("READ command refused:", r.hex() or "no answer")
+    print("READ refused:", r.hex() or "no answer", "-> read protected" if r == bytes([NACK]) else "")
 else:
     f = addr.to_bytes(4, "big")
     x = 0
@@ -94,18 +99,19 @@ else:
     os.write(fd, f + bytes([x]))
     r = read(1, 500)
     if r != bytes([ACK]):
-        print("READ address refused:", r.hex() or "no answer", "-> read protected?")
+        print("READ address refused:", r.hex() or "no answer")
     else:
-        os.write(fd, bytes([0x00, 0xFF]))          # memory mode 0 (SRAM)
-        r = read(1, 500)
+        if mmode:
+            os.write(fd, bytes([0x00, 0xFF]))      # memory mode 0 (SRAM)
+            r = read(1, 500)
         if r != bytes([ACK]):
             print("memory mode 0 refused:", r.hex() or "no answer")
         else:
             os.write(fd, bytes([0x00, 0xFF]))      # one byte
             r = read(1, 500)
             if r != bytes([ACK]):
-                print("READ length refused:", r.hex() or "no answer", "-> read protected")
+                print("READ length refused:", r.hex() or "no answer")
             else:
                 d = read(1, 500)
-                print(f"READ 1 byte at {addr:#010x}, mode 0: {d.hex() or 'no data'} -> not read protected")
+                print(f"READ 1 byte at {addr:#010x}: {d.hex() or 'no data'} -> not read protected")
 os.close(fd)

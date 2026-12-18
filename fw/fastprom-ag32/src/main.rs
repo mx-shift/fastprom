@@ -55,7 +55,7 @@ use crate::fabric::Ag32Fabric;
 use crate::report::Console;
 use crate::uart::Uart0;
 
-/// The boot report's baud rate (J3, pad 1).
+/// The boot report's baud rate (UART0 TX, J3 pin 6).
 const BAUD: u32 = 115_200;
 /// How often a failure is repeated.
 const REPEAT_US: u32 = 2_000_000;

@@ -39,8 +39,13 @@ pub const NACK: u8 = 0x1F;
 pub const CMD_GET: u8 = 0x00;
 pub const CMD_GID: u8 = 0x02;
 pub const CMD_READ: u8 = 0x11;
+/// AGM: extended read (`BOOT_CMD_RE`), listed in `GET` instead of `READ`
+/// by a loader built with it; that loader still takes `READ`.
+pub const CMD_READ_EXTENDED: u8 = 0x13;
 pub const CMD_GO: u8 = 0x21;
 pub const CMD_WRITE: u8 = 0x31;
+/// AGM: extended write (`BOOT_CMD_WE`), listed instead of `WRITE` likewise.
+pub const CMD_WRITE_EXTENDED: u8 = 0x33;
 pub const CMD_ERASE: u8 = 0x44;
 pub const CMD_READOUT_UNPROTECT: u8 = 0x92;
 /// AGM: reset the chip (`BOOT_CMD_RESET`).
@@ -52,8 +57,8 @@ pub const CMD_ERASE_OPTIONS: u8 = 0xA3;
 pub const MAX_FRAME: usize = 256;
 
 /// The baud rate recovery runs at, 8E1, both to the mask ROM (which
-/// measures it on the sync byte) and to the recovery loader (which sets
-/// UART0 to it from its own clock, so the host never changes its port).
+/// measures it on the sync byte) and to the recovery loader (which
+/// measures it the same way, so the host never changes its port).
 /// AN3155's own ceiling, and below the 460800 AgRV_pio passes AGM's
 /// flasher for the mask ROM (`-B 460800`, docs/06-build-and-flash.md
 /// "Flashing") and the 200,000 AGM's `uart_master` caps it at.
@@ -70,11 +75,19 @@ pub const DEVICE_ID: u32 = 0x4020_0001;
 /// the memory-mode byte only to a loader of at most 0x10
 /// (`agrv32_need_mmode`); its booter answers 0x20.
 pub const MASK_ROM_MAX_VERSION: u8 = 0x10;
+/// The mask ROM's version on the rev A boards' AG32VF303s: `GET` answers
+/// 0x20 with the command list of AGM's `boot.c` (`examples/dfu/src`; UART,
+/// so `BOOT_VERSION + BOOT_INTERFACE - 1` = 0x20), built with extended read
+/// and write: 00 01 02 13 33 44 21 63 73 82 92 A2 A3 A1. It takes `READ`
+/// (0x11) with no memory-mode byte after the address, as `boot.c` does,
+/// and the flasher sends that byte only to a loader of at most 0x10.
+pub const ROM_BOOTER_VERSION: u8 = 0x20;
 /// What FastPROM's recovery loader answers to `GET`.
 pub const LOADER_VERSION: u8 = 0x46;
 
-/// The mask ROM's memory-mode byte, sent (with its complement, and
-/// acknowledged) after the address of a read or write: 0 for SRAM, the
+/// The memory-mode byte a mask ROM of at most [`MASK_ROM_MAX_VERSION`]
+/// takes (with its complement, and acknowledged) after the address of a
+/// read or write: 0 for SRAM, the
 /// only memory recovery asks the mask ROM to touch. The flasher's
 /// `agrv32_get_mmode` gives 0 for SRAM, 1 flash, 2 option bytes, 3 system
 /// memory; AGM's `uart_master` sends 0 before every mask-ROM read and write.
