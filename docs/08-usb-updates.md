@@ -44,7 +44,7 @@ So FastPROM supplies that boot loader itself, and that shapes the design:
 
 * **A DFU stage at the reset address** (`10-updates.md`), never written over
   USB, serves updates when the application asks for it or is missing. It
-  carries its own USB-only fabric configuration, because the fabric enables
+  carries its own fabric configuration, because the fabric enables
   the USB controller: a damaged main fabric cannot take USB with it.
 * **One-time provisioning is still over UART.** A blank chip has no DFU
   stage; the page writes one through the mask ROM's UART loader, with a

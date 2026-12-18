@@ -11,7 +11,7 @@ DFU stage's boot check and DFU mode, the application header and fabric
 manifest, the update core (FastPROM's own update protocol, the range
 policy, commit), the USB device that serves it from both binaries
 (`fw/fastprom-usb` over `fastprom-hal`'s `usb.rs`; `11-usb-driver.md`), the
-DFU stage's own USB-only fabric, loaded on entering DFU mode, the web page
+DFU stage's own fabric, loaded on entering DFU mode, the web page
 (`web/`, `fw/fastprom-host`, `fw/fastprom-web`; `12-web.md`), and the
 page's UART recovery of a blank or bricked board ("Recovery", below: Web
 Serial, the mask ROM's loader, FastPROM's own recovery loader in SRAM).
@@ -120,7 +120,7 @@ that hold, whenever power is lost, are under "The update protocol".
 
 Entered when the application asks for it (`REBOOT` to DFU mode from the page:
 the application sets `mscratch` and soft-resets), or when the application
-header or the fabric manifest is not committed. The DFU stage loads a small USB-only fabric configuration
+header or the fabric manifest is not committed. The DFU stage loads a small fabric configuration of its own
 it carries (as AGM's does): the USB controller is enabled by the fabric
 (`USB0 device` in the `.ve`), so a missing or corrupt fabric would otherwise
 take USB with it. That configuration drives no socket pin and leaves the
@@ -133,16 +133,17 @@ As built (`fastprom-dfu`'s `main.rs`), in order:
 1. Clear READY if the fabric answers with FastPROM's ID, so the ROM fabric
    has the buffers off before anything changes.
 2. Load the DFU stage's own fabric (`fabric.rs`, `fastprom_hal::fcb`): the
-   clocks and USB0, no pin at all. AGM's sequence from its `dfu.c`: HSI to
+   clocks, USB0 and UART0's two pins (J3's TX and RX). AGM's sequence from its `dfu.c`: HSI to
    its fastest, the core on HSI with the PLL off (the configuration
    includes the PLL), every APB clock off but the FCB's, the bitstream
    expanded word by word into the FCB's AUTO register (`fastprom_core::fcb`,
    AGM's LZW format), then the FCB's status, and the clock gates and HSI
-   setting put back. The bitstream is 3,226 bytes, compressed, from
+   setting put back. The bitstream is 3,318 bytes, compressed, from
    `tools/ag32/build_dfu_fabric.sh`, committed in `fw/fastprom-dfu/fabric/`
    with its manifest and the pin evidence: Supra's routed design has pad
-   cells on the three clock inputs only, so every package pin but those and
-   USB's D+/D- is undriven while DFU mode runs (`06-build-and-flash.md`,
+   cells on the three clock inputs and UART0's PIN_20 and PIN_21 only, so
+   every package pin but those and USB's D+/D- is undriven while DFU mode
+   runs (`06-build-and-flash.md`,
    "The DFU stage's fabric"). If the FCB refuses it, DFU mode carries on
    regardless; there is nothing better to fall back to.
 3. Start the PLL (USB's 60 MHz is PLL output 1), from the DFU fabric's

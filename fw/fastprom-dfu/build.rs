@@ -1,7 +1,7 @@
 //! Writes memory.x (the DFU stage's window at the reset vector) and
 //! build_info.rs, and links with riscv-rt's link.x: fw/fastprom-hal/build_support.rs.
 //!
-//! Then checks the USB-only fabric the stage embeds (src/fabric.rs): the
+//! Then checks the own fabric the stage embeds (src/fabric.rs): the
 //! committed fabric/dfu_usb.bin must be the one fabric/dfu_usb.manifest
 //! describes, and the manifest must have been written from the Supra inputs
 //! now in the tree. The bitstream needs AGM's SDK to rebuild

@@ -212,7 +212,7 @@ AGM's generated `af_map.tcl` does not build real designs as shipped.
   further.
 * **Supra is not byte-reproducible.** The same inputs can route the clock
   network either of two equivalent ways, a few bits apart in the
-  bitstream (seen on the DFU fabric: 3,226 or 3,240 bytes compressed); even
+  bitstream (seen on the DFU fabric: 3,318 or 3,325 bytes compressed); even
   a comment line added to an `.asf` can flip it. Compare builds by their
   reports and timing, not by their bytes.
 * **`RESERVE_ALL_UNUSED_PINS` does nothing here.** Supra accepts the
@@ -224,8 +224,9 @@ AGM's generated `af_map.tcl` does not build real designs as shipped.
 ### The DFU stage's fabric
 
 The DFU stage loads its own fabric configuration on entering DFU mode
-(`10-updates.md`, "DFU mode"): the clocks and USB0, and no pin at all, so
-that the socket's data pins and the buffer enable are left alone. It is
+(`10-updates.md`, "DFU mode"): the clocks, USB0, and UART0's two pins
+(PIN_20 and PIN_21, J3's TX and RX), so that the DFU stage can report on J3
+and the socket's data pins and the buffer enable are left alone. It is
 built apart from the ROM's, with AGM's flow for a design without custom
 logic, the one AGM's DFU example uses:
 
@@ -238,31 +239,34 @@ make dfu-fabric AGRV_PIO=/opt/agm/AgRV_pio                  # the first
 1. `tools/gen_pins.py --dfu-ve` writes `dfu_usb.ve`: `SYSCLK 100`,
    `BUSCLK 50`, `HSECLK 12` (the same lines as the ROM's `.ve`, from the
    same code: the PLL is part of the configuration, and the firmware
-   assumes 100 MHz from it), `USB0 device`.
+   assumes 100 MHz from it), `USB0 device`, and `GPIO7_6 PIN_20` and
+   `GPIO6_1 PIN_21`, UART0's TXD and RXD as the ROM's `.ve` has them.
 2. `gen_vlog` without `-s` writes `top.vx`, AGM's netlist of the CPU block
    with the fabric side tied off (the CPU's AHB port into the fabric reads
    ready, data zero), and `top.vex`.
 3. `af_cmd` runs `gen_logic.tcl` as AgRV_pio's builder does, with
    `LOGIC_COMPRESS true` (`board_logic.compress = true`): bitgen writes the
    LZW-compressed bitstream that the FCB decoder reads. Our additions:
-   `usb0.asf` (above), `dfu_usb.sdc` (the clocks; without it
-   `gen_logic.tcl` leaves PIN_HSI to an auto constraint, a warning),
-   `dfu_usb_pre.tcl` (the coverage limit off: this design's only
-   connections are clock network, half of which end at no register, so
-   coverage is 50 % whatever the constraints say) and `dfu_usb_post.tcl`
+   `usb0.asf` (above), `dfu_usb.sdc` (the clocks, without which
+   `gen_logic.tcl` leaves PIN_HSI to an auto constraint, a warning; and
+   UART0's pins as false paths, asynchronous to every clock),
+   `dfu_usb_pre.tcl` (the coverage limit off: five of this design's
+   connections are clock network that ends at no register, so coverage
+   stays under the limit whatever the constraints say) and `dfu_usb_post.tcl`
    (the same routing written again uncompressed, as the reference for the
    compressed one). No yosys, no IP, no patches. About 10 s.
 4. `tools/ag32/check_dfu_fabric.py` reads Supra's own output and fails the
    build unless: the routed netlist's ports are exactly PIN_HSE, PIN_HSI
-   and PIN_OSC, all inputs; its only pad cells are theirs, with output
-   enable and data tied low; `io.asf` places only those; the packer reports
-   3 pins; Supra reports 0 warnings; every unconstrained connection is
+   and PIN_OSC, all inputs, and UART0's GPIO7_6 and GPIO6_1, bidirectional;
+   its only pad cells are theirs, the clocks' with output enable and data
+   tied low; `io.asf` places the clocks on themselves and UART0's on PIN_20
+   and PIN_21, and nothing else; the packer reports 5 pins; Supra reports 0 warnings; every unconstrained connection is
    clock network; and the compressed bitstream starts with the AGRV2K's
    IDCODE and expands to exactly the plain one. It writes the evidence and
    a manifest.
 
 The result is committed, because CI has no SDK: `fw/fastprom-dfu/fabric/`
-holds `dfu_usb.bin` (3,226 bytes; 99,944 plain), `dfu_usb.ve`,
+holds `dfu_usb.bin` (3,318 bytes; 99,944 plain), `dfu_usb.ve`,
 `dfu_usb.manifest` (length and CRC-32 of both bitstreams, CRC-32 of the
 inputs) and `dfu_usb.evidence.txt` (step 4's output). `fastprom-dfu`'s
 build.rs refuses to build if the bitstream is not the one the manifest
@@ -377,7 +381,7 @@ structured like cosmic-toad's firmware, and built in a container from
 | `fastprom-core` | `no_std` library, host-tested | CRC-32 (`zlib.crc32`); the binary image table, parsed into checked types; the image-select decode; the load sequence against a `Fabric` trait, with `Released` as the typestate that proves the outputs are down; failure codes; the flash map (`src/memmap.rs`); the application header and fabric manifest (`src/header.rs`); the USB update core, the device side of FastPROM's update protocol, and the protocol's wire format, shared with the page (`src/update/`); the decoder for compressed fabric bitstreams (`src/fcb.rs`) |
 | `fastprom-hal` | `no_std` library, AG32 only | the registers (each with its SDK source), volatile access, clocks, delays, the flash driver, fabric configuration through the FCB, the soft reset into the DFU stage, the USB boundary; `build_support.rs`, which both binaries' `build.rs` include to write `memory.x` from `memmap.rs` |
 | `fastprom-ag32` | the application, at `0x80008000` | its header; riscv-rt startup; the switch pins; UART0; the fabric's AHB window; the boot report; the update core's board traits; `main` |
-| `fastprom-dfu` | the DFU stage, at `0x80000000` | the boot check at the reset vector (`src/boot.rs`); DFU mode: its own USB-only fabric (`src/fabric.rs`, the committed `fabric/`), then the update core |
+| `fastprom-dfu` | the DFU stage, at `0x80000000` | the boot check at the reset vector (`src/boot.rs`); DFU mode: its own fabric (`src/fabric.rs`, the committed `fabric/`), then the update core |
 
 ```
 make fw-image        # once: podman build -t fastprom-rust tools/rust (FW_ENGINE=docker for docker)
@@ -440,7 +444,7 @@ Then the application:
 
 | region | address | size | contents |
 |---|---|---|---|
-| flash | `0x80000000` | 32 KiB | DFU stage: the boot check (160 bytes), then `.text`, `.rodata` with its USB-only fabric (3,226 bytes), `.ramfunc` (20,332 bytes, 62 %) |
+| flash | `0x80000000` | 32 KiB | DFU stage: the boot check (160 bytes), then `.text`, `.rodata` with its own fabric (3,318 bytes), `.ramfunc` (20,652 bytes, 63 %) |
 | flash | `0x80008000` | 48 KiB | application: its 256-byte header, then `.text` from `0x80008100`, `.rodata` (34,308 bytes with the header, 70 %) |
 | flash | `0x80014000` | 100 KiB | fabric bitstream, 99,944 bytes, uncompressed |
 | flash | `0x8002D000` | 4 KiB | fabric manifest, one 256-byte page (`fw_stamp.py manifest`) |

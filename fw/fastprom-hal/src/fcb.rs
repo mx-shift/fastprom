@@ -4,7 +4,7 @@
 //! the address in the option bytes. Software can configure it again at any
 //! time by feeding a bitstream to the fabric configuration block, one word
 //! per write to its AUTO register (fcb.c FCB_AutoConfig). The DFU stage does
-//! that with the small USB-only configuration it carries, compressed, as
+//! that with the small configuration it carries, compressed, as
 //! AGM's DFU does with `FCB_AutoDecompress` (examples/dfu/src/dfu.c), so
 //! that USB works whatever is, or is not, in the fabric's flash region
 //! (docs/10-updates.md, "DFU mode").

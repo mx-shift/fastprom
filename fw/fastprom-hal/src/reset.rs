@@ -13,7 +13,7 @@
 //! The soft reset also configures the fabric from flash again, as power-on
 //! does (the FCB is reset with the chip unless RST_CNTL FCB_DIS is set), so
 //! a reboot out of DFU mode brings back the ROM's fabric in place of the DFU
-//! stage's USB-only one.
+//! stage's own one.
 
 use fastprom_core::header::DFU_REQUEST;
 use fastprom_core::update::BootTarget;
@@ -31,7 +31,7 @@ pub fn reboot(to: BootTarget) -> ! {
     // the DFU stage's boot check.
     unsafe { riscv::register::mscratch::write(flag as usize) };
     // The reset must take the fabric with it: leaving DFU mode, the fabric
-    // is the DFU stage's USB-only one, and the application needs its own
+    // is the DFU stage's own one, and the application needs its own
     // from flash. A reset resets the FCB, which reconfigures the fabric
     // from the option bytes' address, unless RST_CNTL's FCB_DIS is set
     // (system.h SYS_RST_FCB_DIS): nothing here sets it, and clearing it

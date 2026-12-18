@@ -697,7 +697,7 @@ may leave the socket driven.
 - **DFU stage: 0x80000000, 32 KiB.** The reset vector, so it is the one
   thing USB never rewrites (the AG32 has no USB boot loader in ROM). It
   uses 19.9 KiB (62 %, `make fw-build`): the update core, the USB driver
-  and descriptors, and its own USB-only fabric, 3,226 bytes compressed,
+  and descriptors, and its own fabric, 3,318 bytes compressed,
   with the decoder (4.6 KiB together; below).
 - **Application: 0x80008000, 48 KiB.** 256-byte header, then the code. It
   uses 33.5 KiB with the update core, the USB driver and the CDC log port
@@ -737,7 +737,7 @@ then the bitstream, and commits the manifest last. Cut part way, it leaves
 a committed application over a bitstream the FCB cannot configure, and a
 check of the header alone would jump to it, with no USB and only UART
 recovery to get back. With the manifest in the check, any board without a committed
-fabric stays in DFU mode, on the stage's own USB-only fabric, where the
+fabric stays in DFU mode, on the stage's own fabric, where the
 page finishes the update (`fastprom-core`'s `tests/update.rs` cuts power
 at every flash operation of a fabric update and finds DFU mode after each;
 `fastprom-host` and the page then finish it over USB). The same rule puts
@@ -790,18 +790,23 @@ mode first loads a configuration the stage carries, as AGM's DFU does
 (`examples/dfu`, `DFU_FPGA_CONFIG=fpga_usb.inc`):
 
 - **What is in it:** the `.ve` is `SYSCLK 100`, `BUSCLK 50`, `HSECLK 12`,
-  `USB0 device` and no pin line (`tools/gen_pins.py --dfu-ve`; the clock
-  lines are the ROM fabric's, from the same function, because the PLL is
-  part of the configuration and `fastprom-hal` assumes 100 MHz from it).
+  `USB0 device`, and UART0's two pin lines, `GPIO7_6 PIN_20` and
+  `GPIO6_1 PIN_21` (`tools/gen_pins.py --dfu-ve`; the clock and UART lines
+  are the ROM fabric's, because the PLL is part of the configuration and
+  `fastprom-hal` assumes 100 MHz from it). UART0 is routed so the DFU
+  stage can report on J3: on the AG32 a peripheral reaches a package pin
+  only through the fabric. Its pins are J3's TX and RX and SW1, never the
+  socket, so driving them is always safe.
   Built with AGM's flow for a design without custom logic
   (`tools/ag32/build_dfu_fabric.sh`), plus the USB pad pull bits every AGM
   board file sets with USB0 (`tools/ag32/usb0.asf`).
-- **Why no pin can be driven:** with no port in the design there is nothing
-  for Supra to place on an arbitrary pin. Supra's own result shows it:
-  three ports, PIN_HSE, PIN_HSI, PIN_OSC, all inputs (the oscillator input
-  and the two internal oscillators), three pad cells with output enable
-  and data tied low, "Total Pins : 3/ 128", and no other pad cell in the
-  routed netlist (`fw/fastprom-dfu/fabric/dfu_usb.evidence.txt`, from
+- **Why no socket pin can be driven:** the only ports are the clocks and
+  UART0's two, each placed by its own pin line, so there is nothing for
+  Supra to place on an arbitrary pin. Supra's own result shows it: the
+  clock ports PIN_HSE, PIN_HSI, PIN_OSC, all inputs (the oscillator input
+  and the two internal oscillators) with output enable and data of their
+  pad cells tied low, UART0's GPIO7_6 and GPIO6_1 on PIN_20 and PIN_21,
+  "Total Pins : 5/ 128", and no other pad cell in the routed netlist (`fw/fastprom-dfu/fabric/dfu_usb.evidence.txt`, from
   `tools/ag32/check_dfu_fabric.py`, which fails the build otherwise). D+
   and D- are the USB block's own pads. Every other pin is as before
   configuration: undriven. PIN_14 (`buf_noe`) floats and R21 holds it high,
@@ -810,7 +815,7 @@ mode first loads a configuration the stage carries, as AGM's DFU does
   clears READY first, so the ROM fabric already has the buffers off when
   the configuration changes; during the change the pins float, as at
   power-up, with the same R21 behind them.
-- **Size:** 3,226 bytes compressed (Supra with
+- **Size:** 3,318 bytes compressed (Supra with
   `ON_CHIP_BITSTREAM_DECOMPRESSION ON`, which AgRV_pio's
   `board_logic.compress` sets) against the 99,944 bytes of every AGRV2K
   bitstream, 3.2 %. AGM's own is 3,586. The decoder (`fastprom-core`'s
@@ -852,7 +857,7 @@ the FCB, which configures the fabric from the option bytes' address as at
 power-on; and AGM's own flows depend on it. `env:usb_app` loads its USB
 fabric at every power-on and soft-resets before jumping to the application,
 "since the FPGA configuration is changed. Use a reset to restore it"
-(`dfu.c`): otherwise every application behind it would run on that USB-only
+(`dfu.c`): otherwise every application behind it would run on that DFU
 fabric. And its serial booter's reset command, the one its flasher's `-R`
 ("Reset device at exit") ends a logic download with, is `SYS_SoftwareReset`
 (`examples/dfu/src/boot.c`). AGM has no datasheet text on it. Nothing in

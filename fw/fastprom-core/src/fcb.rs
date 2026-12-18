@@ -6,7 +6,7 @@
 //! one (Supra with `ON_CHIP_BITSTREAM_DECOMPRESSION ON`, which AgRV_pio's
 //! `board_logic.compress = true` sets) is its first two words verbatim, the
 //! IDCODE and USERID, followed by the rest LZW-coded. The DFU stage carries
-//! its USB-only fabric compressed (3.2 KB instead of 98 KB) and expands it
+//! its own fabric compressed (3.2 KB instead of 98 KB) and expands it
 //! into the FCB with [`decompress`].
 //!
 //! The format is the one AGM's decoder reads, `FCB_AutoDecompressEncrypt`

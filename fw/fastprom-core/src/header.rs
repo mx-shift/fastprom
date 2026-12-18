@@ -129,7 +129,7 @@ pub const fn manifest_sane(commit: u32, version: u32, fabric_len: u32) -> bool {
 
 /// The DFU stage's whole power-up check: jump to the application only if
 /// its header and the fabric manifest are both sane; otherwise DFU mode,
-/// on the stage's own USB-only fabric. Each is the commit word, version
+/// on the stage's own fabric. Each is the commit word, version
 /// and length at offsets 0, 4 and 8 of its page. `fastprom-dfu`'s
 /// `boot.rs` is this function in assembly, with these constants.
 pub const fn boot_application(app: [u32; 3], manifest: [u32; 3]) -> bool {

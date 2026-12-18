@@ -260,11 +260,11 @@ sees the start of the report and the next repeat.
 
 | | DFU stage | application |
 |---|---|---|
-| flash used | 19.9 KiB of 32 KiB (20,332 bytes) | 33.5 KiB of 48 KiB (34,308 bytes, header and code) |
+| flash used | 20.2 KiB of 32 KiB (20,652 bytes) | 34.8 KiB of 48 KiB (35,668 bytes, header and code) |
 | USB stack alone (scratch link, trivial update operations) | 10.0 KiB | 11.1 KiB |
 | the same with usb-device, for comparison | 15.7 KiB | 17.6 KiB |
 
-The DFU stage's flash use includes its own fabric bitstream (3,226 bytes).
+The DFU stage's flash use includes its own fabric bitstream (3,318 bytes).
 
 ## Unverified until a board runs it
 

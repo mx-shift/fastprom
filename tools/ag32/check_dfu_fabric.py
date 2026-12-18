@@ -2,17 +2,19 @@
 """Check a DFU-fabric build (tools/ag32/build_dfu_fabric.sh) and write its
 evidence and manifest.
 
-The DFU stage's fabric must drive nothing but USB: in DFU mode the socket's
-data pins and the bus-buffer enable (PIN_14, buf_noe, which R21 holds high
-while nothing drives it) must be left alone. This proves it from Supra's own
-output, not from the .ve we asked for:
+The DFU stage's fabric must drive nothing but USB and UART0: in DFU mode
+the socket's data pins and the bus-buffer enable (PIN_14, buf_noe, which
+R21 holds high while nothing drives it) must be left alone. This proves it
+from Supra's own output, not from the .ve we asked for:
 
   * the routed netlist (top_routed.v) has exactly the ports PIN_HSE, PIN_HSI
     and PIN_OSC, all inputs (the oscillator input on PIN_2 and the two
-    internal oscillators), and its only pad cells (alta_rio) are theirs,
-    with output enable and data tied to ground;
-  * Supra's IO assignments (logic_db/io.asf) place only those three;
-  * the packer reports 3 pins used, and the run has no fatal, error or
+    internal oscillators), with output enable and data of their pad cells
+    (alta_rio) tied to ground, and GPIO7_6 and GPIO6_1, UART0's TXD and
+    RXD, bidirectional; no other pad cell;
+  * Supra's IO assignments (logic_db/io.asf) place the clocks on
+    themselves and UART0's two on PIN_20 and PIN_21, and nothing else;
+  * the packer reports 5 pins used, and the run has no fatal, error or
     warning;
   * every connection the timing constraints do not reach is clock network
     (dfu_usb_pre.tcl says why the coverage limit is off for this design).
@@ -42,7 +44,10 @@ CONFIG_LEN = 99_944
 # The AGRV2K device ID (boards/agrv2k_*.json "device_id"), which leads every
 # bitstream as its IDCODE, big-endian in the file as agrv2k.cfg checks it.
 IDCODE = 0x40200001
-PORTS = {"PIN_HSE", "PIN_HSI", "PIN_OSC"}
+CLOCKS = {"PIN_HSE", "PIN_HSI", "PIN_OSC"}
+# UART0's pins, J3's TX and RX (and SW1), as the application's .ve has them.
+UART = {"GPIO7_6": "PIN_20", "GPIO6_1": "PIN_21"}
+PORTS = CLOCKS | set(UART)
 # Clock-network cells: the PLL, its global-clock generators and buffers,
 # and the HSI/HSE clock switch.
 CLOCK_NET = re.compile(r"^(pll_inst|PLL_CLKOUT\[\d\]_gclkgen|gclksw_inst|gclksw_gen|"
@@ -112,8 +117,8 @@ def main():
     ve = [ln for ln in ve if ln]
     keys = sorted({ln[0] for ln in ve})
     say(f"  .ve keys: {' '.join(keys)}")
-    if set(keys) - {"SYSCLK", "BUSCLK", "HSECLK", "USB0"}:
-        bad.append(f".ve has more than clocks and USB0: {keys}")
+    if set(keys) - {"SYSCLK", "BUSCLK", "HSECLK", "USB0"} - set(UART):
+        bad.append(f".ve has more than clocks, USB0 and UART0: {keys}")
 
     for d in ("logic",):
         # ---- Supra's routed netlist: the ports and the pad cells ----------
@@ -124,23 +129,25 @@ def main():
         rio = re.findall(r"^alta_rio (\S+)\((.*?)\);", net, re.S | re.M)
         if ports != PORTS:
             bad.append(f"{d}: netlist ports {sorted(ports)}, want {sorted(PORTS)}")
-        if any(decl.get(p) != "input" for p in ports):
-            bad.append(f"{d}: a port is not an input: {decl}")
-        names = sorted(n for n, _ in rio)
-        if names != sorted(f"{p}_iobuf" for p in PORTS):
-            bad.append(f"{d}: pad cells {names}")
+        if any(decl.get(p) != "input" for p in CLOCKS) or any(decl.get(p) != "inout" for p in UART):
+            bad.append(f"{d}: port directions {decl}")
+        pads = {n: re.search(r"\.padio\((\S+?)\)", body) for n, body in rio}
+        pads = sorted(m[1] if m else n for n, m in pads.items())
+        if pads != sorted(PORTS):
+            bad.append(f"{d}: pad cells on {pads}")
         for n, body in rio:
-            if ".oe(gnd)" not in body or ".datain(gnd)" not in body:
+            if not any(f".padio({u})" in body for u in UART) and (
+                    ".oe(gnd)" not in body or ".datain(gnd)" not in body):
                 bad.append(f"{d}: {n} may drive its pad")
         # ---- Supra's IO placement ------------------------------------------
         io = re.findall(r"set_location_assignment -to (\S+) (\S+)", read(w, d, "logic_db", "io.asf"))
-        if {p for p, _ in io} != PORTS or any(p != loc for p, loc in io):
+        if {p for p, _ in io} != PORTS or any(loc != UART.get(p, p) for p, loc in io):
             bad.append(f"{d}: io.asf places {io}")
         # ---- the run itself --------------------------------------------------
         con = read(w, d, "supra_console.log")
         pins = re.search(r"Total\s+Pins : (\d+)/\s*(\d+)", con)
         total = re.search(r"Total (\d+) fatals, (\d+) errors, (\d+) warnings", con)
-        if not pins or pins[1] != "3":
+        if not pins or pins[1] != str(len(PORTS)):
             bad.append(f"{d}: packer pin count {pins[0] if pins else 'missing'}")
         if not total or total.groups() != ("0", "0", "0"):
             bad.append(f"{d}: Supra: {total[0] if total else 'no summary'}")
@@ -150,7 +157,8 @@ def main():
         if stray:
             bad.append(f"{d}: uncovered connections outside the clock network: {stray}")
         say(f"  {d}: ports {', '.join(sorted(ports))} ({', '.join(decl.get(p, '?') for p in sorted(ports))}); "
-            f"pad cells {len(rio)}, oe and data tied low; io.asf places {len(io)}, each on itself")
+            f"pad cells {len(rio)}, the clocks' oe and data tied low; io.asf places {len(io)}: "
+            + ", ".join(f"{p} {loc}" for p, loc in sorted(io)))
         say(f"  {d}: packer '{pins[0] if pins else '?'}'; Supra '{total[0] if total else '?'}'; "
             f"{len(unc)} unconstrained connections, all clock network: "
             + "; ".join(f"{a} => {b}" for a, b in unc))
@@ -176,7 +184,7 @@ def main():
     inputs = b"".join(open(os.path.join(w, "logic", n) if n != "dfu_usb.ve"
                            else os.path.join(w, n), "rb").read() for n in INPUTS)
     with open(os.path.join(w, "manifest"), "w") as fh:
-        fh.write("# The DFU stage's USB-only fabric, dfu_usb.bin beside this file: written by\n"
+        fh.write("# The DFU stage's fabric, dfu_usb.bin beside this file: written by\n"
                  "# tools/ag32/build_dfu_fabric.sh --install, checked by fastprom-dfu's build.rs\n"
                  "# and fastprom-core's tests/fcb.rs. Do not edit.\n")
         fh.write(f"bin_len {len(comp)}\n")
@@ -190,8 +198,8 @@ def main():
         for b in bad:
             say(f"FAIL: {b}")
         sys.exit(1)
-    say("  PASS: no package pin but the clock input has a pad cell; nothing drives the socket "
-        "or buf_noe")
+    say("  PASS: no package pin but the clock input and UART0's two has a pad cell; nothing "
+        "drives the socket or buf_noe")
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@
 //!    part way (its manifest erased first) would otherwise boot the
 //!    application on a fabric the FCB cannot configure, with no USB.
 //! 4. Else DFU mode, through riscv-rt's `_start`, on the stage's own
-//!    USB-only fabric.
+//!    own fabric.
 //!
 //! No CRC: each payload was checked against its page when it was
 //! committed (`fastprom_core::update`), and a committed page is never left
