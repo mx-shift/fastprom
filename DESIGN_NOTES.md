@@ -1218,9 +1218,17 @@ simulator runs the same code the board does. Choices in it:
   it: code the mask ROM wrote as data, fetched afresh, as AGM's booter
   starts.
 - **Its UART**: UART0 on PIN_20 and PIN_21 by their alternate function (as
-  the booter takes them on a blank chip, with no fabric), at 115200 8E1
-  from its own PLL clock, the application's: the host never changes its
-  port between the mask ROM and the loader. 115200 is AN3155's own rate,
+  the booter takes them on a blank chip, with no fabric), at 8E1 and the
+  rate the host's sync byte measures at, so the host never changes its
+  port between the mask ROM and the loader. The mask ROM resets UART0 and
+  puts HSI back to its earlier setting when it jumps (`boot.c`
+  `bootEnd`), so the loader measures afresh, as AGM's booter does: RX as
+  a GPIO input, the four edges of `0x7F` timed on `mcycle` (AGM's SDK
+  times its own delays on it), the high run 6.7 to 7.3 times the low ones,
+  and the divisors from eight bits' length (`fastprom_core::baud`). It
+  stays on HSI. The PLL cannot help: its settings come with the fabric
+  configuration, so on a blank chip it runs at no known rate. 115200 is
+  AN3155's own rate,
   under uart_master's 200 kbaud cap and AgRV_pio's 460800; the whole
   provisioning moves about 330 KB (every page written and read back), half
   a minute at it, plus 64 sector erases of 45 to 400 ms each.
@@ -1241,18 +1249,18 @@ simulator runs the same code the board does. Choices in it:
   holds a header or manifest for another revision is refused before
   anything is erased.
 
-**To confirm on the first board:** the mask ROM's `GET`
-version (at most `0x10`) and that it lists `GID`, `READ`, `WRITE`, `GO`
-(and `READOUT UNPROTECT`); that it takes memory mode 0 for SRAM; that the
-5,296 bytes at `0x2001_0000` are free while it receives; that a fresh chip
-is or is not read protected, and how `READOUT UNPROTECT` ends (a reset and
-a new sync is assumed, with a 500 ms wait); 115200 baud through its
-autobaud; that UART0 still reaches J3 after `GO` with the fabric
-unconfigured (AGM's booter relies on it); the loader's PLL and baud rate;
-the option-byte erase and word program, and whether programming RDP erases
-the chip; that the option bytes take effect at the next power-on, the FCB
-configuring from `0x8001_4000`; and that the reset `0xA2` ends in the mask
-ROM again while BOOT0 is held high.
+**Shown by the first rev A board's recovery:** the 5,296 bytes at
+`0x2001_0000` are free while the `0x20` mask ROM receives; `WRITE`
+(`0x31`) works as `READ` does; UART0 still reaches J3 after `GO` with the
+fabric unconfigured; the loader's autobaud matches the host's 115200; the
+option-byte erase and word program work, and the option bytes take effect
+at the next power-on, the FCB configuring from `0x8001_4000` (the
+application then has USB).
+
+**Still to confirm:** how `READOUT UNPROTECT` ends (a reset and a new sync
+is assumed, with a 500 ms wait; the first chip was not read protected);
+whether programming RDP erases the chip; and that the reset `0xA2` ends in
+the mask ROM again while BOOT0 is held high.
 
 ### A binary image table with a header CRC
 

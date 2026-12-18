@@ -8,10 +8,12 @@
 //! the option bytes, sector erases, page writes read back, over the same
 //! AN3155 framing (`fastprom_core::recovery::server`).
 //!
-//! In order: the PLL from the 12 MHz oscillator, as the application starts
-//! it; UART0 on PIN_20 and PIN_21 at [`BAUD`] 8E1, the mask ROM's framing,
-//! so the host's port stays as it was; the flash routines; then the
-//! server, until the host resets the chip. Nothing drives the socket: the
+//! In order: UART0 on PIN_20 and PIN_21 at 8E1, the mask ROM's framing, at
+//! the rate the host's sync byte measures at ([`BAUD`] from the page), so
+//! the host's port stays as it was; the flash routines; then the server,
+//! until the host resets the chip. The core stays on HSI: the mask ROM
+//! leaves it there, and on a blank chip the PLL has no settings, since
+//! they come with the fabric configuration. Nothing drives the socket: the
 //! fabric is left as it is (blank, or the ROM's with its outputs released).
 //!
 //! [`RECOVERY_ENTRY`]: fastprom_core::memmap::RECOVERY_ENTRY
@@ -26,9 +28,8 @@ use core::panic::PanicInfo;
 
 use fastprom_core::memmap::{OPTION_LEN, RECOVERY_HEADER_LEN};
 use fastprom_core::recovery::server::{Server, Target, IDLE_MS};
-use fastprom_core::recovery::{LoaderHeader, BAUD};
+use fastprom_core::recovery::{LoaderHeader, ACK, BAUD};
 use fastprom_core::update::{BootTarget, Flash, FlashError, PAGE_LEN};
-use fastprom_hal::clock::{self, Clocks};
 use fastprom_hal::delay::Every;
 use fastprom_hal::flash::Ag32Flash;
 use fastprom_hal::regs::sys;
@@ -102,22 +103,19 @@ impl Target for Chip {
 
 #[riscv_rt::entry]
 fn main() -> ! {
-    // If the oscillator or the PLL does not start, the core stays on HSI,
-    // whose rate is only nominal: the baud rate is then a guess, and the
-    // host will hear nothing it can read, which it reports.
-    let clocks = clock::start_pll().unwrap_or(Clocks::hsi());
-    let Some(mut port) = Uart0::new(clocks.pclk_hz(), BAUD) else {
-        halt()
-    };
+    // The host sends sync bytes after GO until one is answered: measure
+    // one, and answer it.
+    let (mut port, core_hz) = Uart0::autobaud(BAUD);
+    port.write(&[ACK]);
     let chip = Chip {
         flash: Ag32Flash::init(),
     };
     let mut server = Server::new();
-    let mut quiet = Every::new(clocks.core_hz(), IDLE_MS * 1000);
+    let mut quiet = Every::new(core_hz, IDLE_MS * 1000);
     loop {
         if let Some(b) = port.read() {
             server.feed(b, &chip, &mut |reply: &[u8]| port.write(reply));
-            quiet = Every::new(clocks.core_hz(), IDLE_MS * 1000);
+            quiet = Every::new(core_hz, IDLE_MS * 1000);
         } else if server.busy() && quiet.due() {
             server.idle();
         }

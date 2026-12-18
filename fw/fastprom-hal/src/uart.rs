@@ -3,12 +3,18 @@
 //! UART_LCR_PARITY_EVEN, UART_LCR_FIFO_16)`, its flasher's `-m 8e1`), so
 //! the host keeps its port as it was for the mask ROM.
 //!
+//! The loader runs on HSI, whose rate AGM does not state, so it cannot
+//! compute its divisors: it measures the host's sync byte on RX as a GPIO
+//! input and sets them from that ([`Uart0::autobaud`]), as the mask ROM
+//! and AGM's booter do. (The PLL is no help on a blank chip: its settings
+//! come with the fabric configuration.)
+//!
 //! The pins: PIN_20 (TX) and PIN_21 (RX) through UART0's alternate function
 //! (gpio.h GPIO_AF_ENABLE, AGM's booter does the same after the mask ROM
 //! jumps to it), with GPIO6's and GPIO7's clocks on. Register sequence from
 //! uart.c `UART_InitBaud`, divisors from [`fastprom_core::baud`].
 
-use fastprom_core::baud::Divisors;
+use fastprom_core::baud::{self, Divisors};
 
 use crate::regs::{pins, sys, uart0};
 
@@ -30,6 +36,40 @@ impl Uart0 {
         sys::APB_CLKENABLE.modify(0, sys::APB_GPIO6 | sys::APB_GPIO7 | sys::APB_UART0);
         pins::TX_AFSEL.modify(0, pins::TX_MASK);
         pins::RX_AFSEL.modify(0, pins::RX_MASK);
+        Some(Self::start(div))
+    }
+
+    /// Wait for the host's sync byte (`0x7F`, 8E1) on RX, measure it, and
+    /// start UART0 at the rate it was sent at (`fastprom_core::baud`,
+    /// AGM's booter's `waitForInit` and `setupBoot`). Returns the port and
+    /// the core clock that rate implies, nominally `baud` x the cycles a
+    /// bit took. The sync byte itself is not received: the caller answers
+    /// it. Waits as long as the host takes; a byte that does not measure
+    /// as a sync byte is skipped.
+    pub fn autobaud(baud: u32) -> (Self, u32) {
+        sys::APB_CLKENABLE.modify(0, sys::APB_GPIO6 | sys::APB_GPIO7 | sys::APB_UART0);
+        uart0::CR.write(0);
+        // TX to the UART, idle high; RX a GPIO input to time.
+        pins::TX_AFSEL.modify(0, pins::TX_MASK);
+        pins::RX_AFSEL.modify(pins::RX_MASK, 0);
+        pins::RX_DIR.modify(pins::RX_MASK, 0);
+        let pdiv = (sys::PBUS_DIVIDER.read() & 0xFF) + 1;
+        let (div, eight) = loop {
+            let Some(eight) = baud::sync_bits(time_four_edges()) else {
+                continue;
+            };
+            if let Some(div) = Divisors::from_eight_bits(eight / pdiv) {
+                break (div, eight);
+            }
+        };
+        pins::RX_AFSEL.modify(0, pins::RX_MASK);
+        let core_hz = (eight / 8).saturating_mul(baud);
+        (Self::start(div), core_hz)
+    }
+
+    /// UART0 at `div`, 8E1, FIFOs on, interrupts and DMA off (uart.c
+    /// `UART_InitBaud`).
+    fn start(div: Divisors) -> Self {
         uart0::CR.write(0);
         uart0::IBRD.write(u32::from(div.ibrd()));
         uart0::FBRD.write(u32::from(div.fbrd()));
@@ -39,7 +79,7 @@ impl Uart0 {
         uart0::IMSC.write(0);
         uart0::CR.write(uart0::CR_ENABLE_TX_RX);
         uart0::DMACR.write(0);
-        Some(Self { _owned: () })
+        Self { _owned: () }
     }
 
     /// A received byte, if one is waiting. A byte with a parity or framing
@@ -72,4 +112,19 @@ impl Uart0 {
 /// reset, so the host hears the acknowledgement.
 pub fn flush() {
     let _drained = (0..TX_POLLS).any(|_| uart0::FR.read() & uart0::FR_BUSY == 0);
+}
+
+/// From an idle (high) RX line, the `mcycle` times of the next four
+/// transitions. Runs from SRAM, so each poll takes the same few cycles.
+fn time_four_edges() -> [u32; 4] {
+    let rx = || pins::RX_DATA.read() & pins::RX_MASK != 0;
+    while !rx() {}
+    let mut t = [0u32; 4];
+    let mut level = true;
+    for e in &mut t {
+        while rx() == level {}
+        *e = riscv::register::mcycle::read() as u32;
+        level = !level;
+    }
+    t
 }
