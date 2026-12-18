@@ -84,6 +84,12 @@ for the device with the same serial number and the other firmware's
 `bcdDevice` (`0x0001` DFU, `0x0100` application): WebUSB keeps the
 permission for the serial number, so the user is not asked again.
 
+Connect uses a board the site already has permission for without asking,
+and asks (`requestDevice`) only when there is none. "Forget the board"
+drops every remembered board's permission (`USBDevice.forget`) and loads
+the page again: Chromium keeps a forgotten board's `USBDevice`, which no
+longer opens, and returns it from the picker until the page is reloaded.
+
 ### The simulated board
 
 `fastprom_host::sim::SimDevice` is the firmware's update core
@@ -198,6 +204,16 @@ make web-test                  # Playwright in mcr.microsoft.com/playwright:v1.6
 ```
 
 WebUSB needs a secure context: `localhost` or HTTPS.
+
+On Linux the browser opens the board only if the logged-in user may write
+its device node. A udev rule grants that, in
+`/etc/udev/rules.d/70-fastprom.rules`:
+
+```
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="0001", TAG+="uaccess"
+```
+
+then `sudo udevadm control --reload` and plug the board in again.
 
 URL parameters: `sim` (the simulated board), `rev`, `part`, `version` (its
 board revision, part and application version), `blank` (a board never

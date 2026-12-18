@@ -121,11 +121,41 @@ function dropDevice() {
 
 // ---- the board -------------------------------------------------------------------
 
+/** Boards this site already has permission for. */
+async function knownBoards() {
+  const { vid, pid } = st.ids;
+  return (await st.usb.getDevices()).filter((d) => d.vendorId === vid && d.productId === pid);
+}
+
 async function connect() {
   const { vid, pid } = st.ids;
-  const known = (await st.usb.getDevices()).find((d) => d.vendorId === vid && d.productId === pid);
-  const dev = known ?? (await st.usb.requestDevice({ filters: [{ vendorId: vid, productId: pid }] }));
-  await attach(dev);
+  const [known] = await knownBoards();
+  await attach(known ?? (await st.usb.requestDevice({ filters: [{ vendorId: vid, productId: pid }] })));
+}
+
+/**
+ * Drop the site's permission for every board, closing the one in use, then
+ * load the page again: Chromium keeps a forgotten board's USBDevice, which
+ * no longer opens, and hands it back when the board is chosen again until
+ * the page is reloaded.
+ */
+async function forgetBoards() {
+  dropDevice();
+  st.device = null;
+  const boards = await knownBoards();
+  for (const d of boards) {
+    try {
+      await d.forget();
+    } catch {
+      // gone already
+    }
+  }
+  if (!boards.length) {
+    log('The page remembered no board.');
+    return;
+  }
+  log(`The page forgot the board${boards.length > 1 ? 's' : ''} it remembered; reloading.`);
+  if (!st.sim) location.reload();
 }
 
 async function attach(dev) {
@@ -189,6 +219,7 @@ function render() {
   const busy = st.busy;
   $('connect-btn').disabled = busy || !st.usb;
   $('connect-btn').textContent = i ? 'Reconnect' : 'Connect';
+  $('forget-btn').disabled = busy || !st.usb;
   $('connect-status').textContent = i
     ? `Connected: ${i.mode === 'dfu' ? 'update mode' : 'running its firmware'}.`
     : 'Not connected.';
@@ -663,6 +694,7 @@ async function main() {
     }
   });
   $('connect-btn').addEventListener('click', () => run(connect));
+  $('forget-btn').addEventListener('click', () => run(forgetBoards));
   $('write-btn').addEventListener('click', () => run(writeImages));
   $('host-off').addEventListener('change', () => render());
   $('load-btn').addEventListener('click', () => run(loadImage));

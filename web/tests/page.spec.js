@@ -366,3 +366,14 @@ test('fits a phone width', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
   await expect(page.getByRole('button', { name: 'Write and verify' })).toBeVisible();
 });
+
+test('forget the board drops its permission', async ({ page }) => {
+  await open(page);
+  await connect(page);
+  await page.getByRole('button', { name: 'Forget the board' }).click();
+  await expect(page.locator('#connect-status')).toHaveText('Not connected.');
+  await expect(page.locator('#log')).toContainText('The page forgot the board it remembered; reloading.');
+  await page.getByRole('button', { name: 'Forget the board' }).click();
+  await expect(page.locator('#log')).toContainText('The page remembered no board.');
+  await connect(page);
+});
