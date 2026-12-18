@@ -309,6 +309,20 @@ impl Ag32Flash {
     }
 }
 
+impl Ag32Flash {
+    /// The page at `addr` as words.
+    fn page_words(&self, addr: u32) -> [u32; PAGE_LEN / 4] {
+        let mut bytes = [0u8; PAGE_LEN];
+        update::Flash::read(self, addr, &mut bytes);
+        let mut words = [0u32; PAGE_LEN / 4];
+        let (chunks, _) = bytes.as_chunks::<4>();
+        for (w, b) in words.iter_mut().zip(chunks) {
+            *w = u32::from_le_bytes(*b);
+        }
+        words
+    }
+}
+
 impl update::Flash for Ag32Flash {
     fn erase_sector(&self, addr: u32) -> Result<(), FlashError> {
         let div = (sys::CLK_CNTL.read() >> sys::SCLK_DIV_HIGH_SHIFT) & sys::SCLK_DIV_MASK;
@@ -324,10 +338,33 @@ impl update::Flash for Ag32Flash {
         for (w, b) in words.iter_mut().zip(chunks) {
             *w = u32::from_le_bytes(*b);
         }
+        let before = self.page_words(addr);
         unlock();
         let (sr, done) = program_in_ram(addr, &words);
         lock();
-        outcome(sr, done)
+        // The controller sets PGERR whenever it programs a word that was
+        // not erased, though the word then holds what NOR flash allows,
+        // the AND of old and new (measured on the rev A board, zeroing a
+        // commit word). The update core does that on purpose, so PGERR is
+        // an error only when every word programmed was erased.
+        let overwrote = words
+            .iter()
+            .zip(&before)
+            .any(|(&w, &b)| w != u32::MAX && b != u32::MAX);
+        let sr = if overwrote { sr & !flash::SR_PGERR } else { sr };
+        outcome(sr, done)?;
+        // Whatever the flags said: every word holds old AND new.
+        let after = self.page_words(addr);
+        let held = words
+            .iter()
+            .zip(&before)
+            .zip(&after)
+            .all(|((&w, &b), &a)| a == b & w);
+        if held {
+            Ok(())
+        } else {
+            Err(FlashError::Failed)
+        }
     }
 
     fn read(&self, addr: u32, buf: &mut [u8]) {

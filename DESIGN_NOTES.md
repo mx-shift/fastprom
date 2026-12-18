@@ -927,11 +927,13 @@ for a sector erase (a 25-series 4 KiB erase is 45 to 400 ms; AGM gives no
 figure), 10^6 per word. Unprogrammed words are skipped, so a page of 0xFF
 programs nothing, which is how the commit word is programmed alone.
 
-Assumed, not verified: that reading flash straight after programming it
-returns the new data (the SDK's example verifies that way), and that the
-controller's PGERR does not fire for programming a word in a page that
-already holds programmed words (STM32F1's FPEC would, for a non-erased
-half-word; the AG32 programs an SPI NOR, where only the bits matter).
+Measured on the first rev A board, zeroing a committed header's commit
+word: the controller sets PGERR for programming a word that is not erased,
+yet the word then reads as old AND new, through the memory map and from
+the chip by a Fast Read alike (so mapped reads see a program at once; no
+cache stands between). `program_page` therefore takes PGERR as an error
+only when every word it programmed was erased, and in every case reads the
+page back and fails unless each word holds old AND new.
 
 ### The update protocol: our own, not PICOBOOT
 
