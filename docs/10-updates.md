@@ -407,10 +407,11 @@ or option bytes.
 From the page, in desktop Chrome or Edge (Web Serial), with a 3.3 V
 USB-UART adapter:
 
-1. The user wires J3: pad 1 (UART0 TX) to the adapter's RX, pad 2 (RX)
-   to its TX, pad 3 to GND; bridges BOOT0 (pad 4) to 3.3 V (pad 5); powers
-   the board and resets it (pad 6, NRST, to GND, or a power cycle). The
-   mask ROM's serial loader now waits on UART0.
+1. The user wires J3 (`06-build-and-flash.md`, "Programming"): pin 6
+   (UART0 TX) to the adapter's RX, pin 5 (RX) to its TX, pin 4 to GND;
+   holds BOOT0 (pin 2) at 3.3 V (pin 1); powers the board and resets it
+   (pin 8, NRST, to GND, or a power cycle). The mask ROM's serial loader
+   now waits on UART0.
 2. The page opens the port at 115200 8E1 and runs
    `fastprom_host::recovery::recover`:
    - sync (`0x7F`, the mask ROM measures the baud rate on it), `GET`

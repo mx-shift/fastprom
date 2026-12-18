@@ -515,7 +515,7 @@ fabric configures at power-on only. **Neither has been run on hardware.**
 
 ### The boot report
 
-UART0 at 115200 8N1 on J3 pad 1, after the switch has been read:
+UART0 TX at 115200 8N1 on J3 pin 6, after the switch has been read:
 
 ```
 FastPROM firmware 0.1.0, AG32VF303 BRAM mode
