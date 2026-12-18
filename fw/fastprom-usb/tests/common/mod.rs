@@ -142,7 +142,15 @@ impl Controller for FakeController {
     }
 
     fn close(&mut self, num: u8) {
-        self.hw().closed.push(num);
+        let mut hw = self.hw();
+        hw.closed.push(num);
+        for dir_in in [false, true] {
+            if let Some(ep) = EpIndex::new(num, dir_in) {
+                let h = hw.half(ep);
+                h.open = None;
+                h.primed = None;
+            }
+        }
     }
 
     fn prime(&mut self, ep: EpIndex, len: u16) -> bool {
@@ -203,6 +211,9 @@ impl Controller for FakeController {
 pub enum Reply {
     Nak,
     Stall,
+    /// No handshake at all: the endpoint is not enabled. The host sees
+    /// a transfer error.
+    NoHandshake,
     Data(Vec<u8>),
 }
 
@@ -232,6 +243,9 @@ impl Wire {
         let ep = EpIndex::new(num, false).unwrap();
         let mut hw = self.hw();
         let h = hw.half(ep);
+        if h.open.is_none() {
+            return Reply::NoHandshake;
+        }
         if h.stalled {
             return Reply::Stall;
         }
@@ -251,6 +265,9 @@ impl Wire {
         let ep = EpIndex::new(num, true).unwrap();
         let mut hw = self.hw();
         let h = hw.half(ep);
+        if h.open.is_none() {
+            return Reply::NoHandshake;
+        }
         if h.stalled {
             return Reply::Stall;
         }
@@ -493,7 +510,7 @@ impl Host<'_> {
                     }
                 }
                 Reply::Stall => return Err(Stalled),
-                Reply::Nak => panic!("control IN data stage timed out"),
+                r => panic!("control IN data stage: {r:?}"),
             }
         }
         // Status stage: a zero-length OUT.
@@ -511,7 +528,7 @@ impl Host<'_> {
             match self.out_packet(0, chunk) {
                 Reply::Data(_) => {}
                 Reply::Stall => return Err(Stalled),
-                Reply::Nak => panic!("control OUT data stage timed out"),
+                r => panic!("control OUT data stage: {r:?}"),
             }
         }
         // Status stage: a zero-length IN.

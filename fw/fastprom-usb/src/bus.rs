@@ -176,11 +176,37 @@ impl<C: Controller> Bus<C> {
         }
     }
 
-    fn open_all(&mut self) {
+    /// Every endpoint other than 0 flushed of anything armed, then closed.
+    fn close_data(&mut self) {
+        for i in 2..QUEUE_HEADS {
+            let Some(ep) = EpIndex::new((i / 2) as u8, i % 2 == 1) else {
+                continue;
+            };
+            if self.slot(ep).is_some() && self.ctl.is_primed(ep) && !self.ctl.flush(ep) {
+                self.record(Fault::Prime);
+            }
+        }
         for num in 1..ENDPOINTS {
             self.ctl.close(num);
         }
-        for i in 0..QUEUE_HEADS {
+        self.out_pending &= 1;
+    }
+
+    /// Endpoint 0 opened again after a bus reset.
+    fn open_control(&mut self) {
+        for ep in [EpIndex::EP0_OUT, EpIndex::EP0_IN] {
+            let mps = self.slot(ep).map_or(0, |s| s.max_packet);
+            self.ctl.open(ep, EpType::Control, mps);
+        }
+    }
+
+    /// SET_CONFIGURATION with the device's configuration: every endpoint
+    /// other than 0 closed, opened with its toggles at DATA0, and its OUT
+    /// half armed for the first packet. Endpoint 0 is left alone; the
+    /// request's status stage is still to run on it.
+    pub fn configure(&mut self) {
+        self.close_data();
+        for i in 2..QUEUE_HEADS {
             let Some(cfg) = self.slots.get(i).copied().flatten() else {
                 continue;
             };
@@ -189,9 +215,6 @@ impl<C: Controller> Bus<C> {
             };
             self.ctl.open(ep, cfg.kind, cfg.max_packet);
         }
-        // Every OUT half other than 0 armed for its first packet. The host
-        // sends none before SET_CONFIGURATION; they are made ready here,
-        // at the reset that precedes it, and their toggles start at DATA0.
         for num in 1..ENDPOINTS {
             if let Some(ep) = EpIndex::new(num, false) {
                 if self.slot(ep).is_some() {
@@ -201,26 +224,30 @@ impl<C: Controller> Bus<C> {
         }
     }
 
+    /// SET_CONFIGURATION 0: every endpoint other than 0 closed.
+    pub fn deconfigure(&mut self) {
+        self.close_data();
+    }
+
     /// Start the controller, open endpoint 0, connect.
     pub fn enable(&mut self) {
         let ok = self.ctl.init();
-        for ep in [EpIndex::EP0_OUT, EpIndex::EP0_IN] {
-            let mps = self.slot(ep).map_or(0, |s| s.max_packet);
-            self.ctl.open(ep, EpType::Control, mps);
-        }
+        self.open_control();
         self.ctl.attach();
         if !ok {
             self.record(Fault::Init);
         }
     }
 
-    /// After a bus reset: flush, address 0, every endpoint opened again.
+    /// After a bus reset: flush, address 0, endpoint 0 opened again and
+    /// the rest closed until the host configures the device.
     pub fn reset(&mut self) {
         if !self.ctl.bus_reset() {
             self.record(Fault::Reset);
         }
         self.out_pending = 0;
-        self.open_all();
+        self.close_data();
+        self.open_control();
     }
 
     /// Set the device address. The controller latches it and applies it

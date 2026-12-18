@@ -494,6 +494,11 @@ impl<B: Controller, S: Service, F: Function<B>> Device<B, S, F> {
                     if configured != self.configured {
                         self.func.reset();
                     }
+                    if configured {
+                        self.bus.configure();
+                    } else {
+                        self.bus.deconfigure();
+                    }
                     self.configured = configured;
                     Reply::Ok(0)
                 }

@@ -65,25 +65,48 @@ fn enumeration_sets_the_address_before_the_status_stage() {
 }
 
 #[test]
-fn a_bus_reset_opens_and_arms_every_endpoint() {
-    let (dev, wire) = enumerated(Variant::Application);
-    let hw = wire.hw();
-    assert_eq!(hw.closed, [1, 2, 3]);
-    for addr in [0x00, 0x80, 0x01, 0x81, 0x02, 0x82, 0x83] {
-        let ep = EpIndex::from_address(addr).unwrap();
-        assert!(hw.halves[ep.queue_head()].open.is_some(), "{addr:#04x}");
+fn set_configuration_opens_and_arms_every_endpoint() {
+    let (mut dev, wire) = Device::new(Variant::Application);
+    let mut h = Host {
+        dev: &mut dev,
+        wire: wire.clone(),
+    };
+    // After a bus reset and SET_ADDRESS, only endpoint 0 answers: a bulk
+    // packet gets no handshake, which the host sees as a transfer error.
+    wire.bus_reset();
+    h.dev.steps(2);
+    h.control_out(setup(0x00, 0x05, 9, 0, 0), &[]).unwrap();
+    assert_eq!(wire.hw().closed, [1, 2, 3]);
+    assert_eq!(wire.out(1, &[0; 16]), Reply::NoHandshake);
+    assert_eq!(wire.r#in(1), Reply::NoHandshake);
+
+    h.control_out(setup(0x00, 0x09, 1, 0, 0), &[]).unwrap();
+    {
+        let hw = wire.hw();
+        for addr in [0x00, 0x80, 0x01, 0x81, 0x02, 0x82, 0x83] {
+            let ep = EpIndex::from_address(addr).unwrap();
+            assert!(hw.halves[ep.queue_head()].open.is_some(), "{addr:#04x}");
+        }
+        // Endpoint 3 OUT is the one half nobody uses.
+        assert!(hw.halves[EpIndex::from_address(0x03).unwrap().queue_head()]
+            .open
+            .is_none());
+        // The bulk OUT endpoints are armed for a packet.
+        for addr in [0x01, 0x02] {
+            let ep = EpIndex::from_address(addr).unwrap();
+            assert_eq!(hw.halves[ep.queue_head()].primed, Some(64), "{addr:#04x}");
+        }
     }
-    // Endpoint 3 OUT is the one half nobody uses.
-    assert!(hw.halves[EpIndex::from_address(0x03).unwrap().queue_head()]
-        .open
-        .is_none());
-    // The bulk OUT endpoints are armed for a packet.
-    for addr in [0x01, 0x02] {
-        let ep = EpIndex::from_address(addr).unwrap();
-        assert_eq!(hw.halves[ep.queue_head()].primed, Some(64), "{addr:#04x}");
-    }
-    drop(hw);
-    drop(dev);
+    // A request goes through and is answered.
+    h.bulk_out(1, &frame(Command::Info, 1, &[]));
+    let (s, seq, _) = response(&mut h);
+    assert_eq!((s, seq), (Status::Ok, 1));
+
+    // SET_CONFIGURATION 0 closes them again; endpoint 0 still answers.
+    h.control_out(setup(0x00, 0x09, 0, 0, 0), &[]).unwrap();
+    assert!(!h.dev.configured());
+    assert_eq!(wire.out(1, &[0; 16]), Reply::NoHandshake);
+    assert_eq!(h.control_in(setup(0x80, 0x08, 0, 0, 1)).unwrap(), [0]);
 }
 
 #[test]
@@ -132,7 +155,7 @@ fn a_response_that_fills_its_last_packet_is_closed_by_a_zero_length_one() {
                 }
             }
             Reply::Nak => continue,
-            Reply::Stall => panic!("stalled"),
+            r => panic!("bulk IN: {r:?}"),
         }
     }
     assert_eq!(packets, [64, 0]);

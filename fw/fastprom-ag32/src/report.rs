@@ -155,6 +155,25 @@ pub fn outcome(c: &mut Console, result: &Result<Report<'_>, FwError>) {
 }
 
 /// `FAIL Ennn: error: cause: cause`, then where the module stands.
+/// The USB controller's registers ([`fastprom_hal::usb::snapshot`]) and
+/// the device stack's state, after a failure line: what a board that does
+/// not answer on USB is doing.
+pub fn usb_state(
+    c: &mut Console,
+    configured: bool,
+    fault: Option<fastprom_usb::bus::Fault>,
+    r: &[u32; 12],
+) {
+    say!(
+        c,
+        "  usb: configured {configured}, fault {fault:?}; USBCMD {:08x} USBSTS {:08x} PORTSC {:08x} \
+         DEVICEADDR {:08x} SETUPSTAT {:08x} PRIME {:08x} STATUS {:08x} COMPLETE {:08x} \
+         ENDPTCTRL {:08x} {:08x} {:08x} {:08x}\n",
+        r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11]
+    );
+    c.flush();
+}
+
 pub fn failure(c: &mut Console, e: &FwError) {
     say!(c, "FAIL E{:02}: {e}", e.code());
     let mut cause: Option<&dyn Error> = e.source();

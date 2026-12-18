@@ -61,9 +61,10 @@ On every **bus reset** (`USBSTS.URI`): `usb.c` USB_BusReset step for step -
 ENDPTNAKEN 0, write back ENDPTSETUPSTAT, ENDPTCOMPLETE, ENDPTNAK and USBSTS,
 wait for ENDPTPRIME to clear, flush everything, wait for the flush, wait for
 `PORTSC.PR` to clear - then `DEVICEADDR = 0` and every dQH and dTD zeroed
-(as `agrv2k_dcd.c`), then endpoint 0 and every endpoint of the plan opened
-again and the bulk OUT endpoints armed. Each wait is bounded
-(`Fault::Reset`).
+(as `agrv2k_dcd.c`), then endpoint 0 opened again and endpoints 1-3 closed.
+Each wait is bounded (`Fault::Reset`): the wait for `PORTSC.PR` by 10^7
+polls, well past the 50 ms a root port holds the bus in reset, the others
+by 10^5.
 
 ## Endpoints
 
@@ -134,9 +135,10 @@ Halted, DataError or TranError set delivers nothing.
   the data toggle (`agrv2k_dcd.c` dcd_edpt_clear_stall) and re-arms an OUT
   half; halting an IN half flushes the packet armed on it.
 - **Suspend** is not acted on: the module does not lower its power.
-- Endpoints 1-3 are opened and their OUT halves armed at the bus reset, not
-  at SET_CONFIGURATION. The host sends nothing to them before configuring,
-  and their toggles start at DATA0.
+- Endpoints 1-3 are opened, with their toggles at DATA0, and their OUT
+  halves armed at SET_CONFIGURATION, as Linux's ChipIdea UDC and TinyUSB
+  enable endpoints; SET_CONFIGURATION 0 and a bus reset close them. Endpoint
+  0 is left alone, since the request's status stage still runs on it.
 
 ## The device stack
 

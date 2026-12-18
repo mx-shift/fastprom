@@ -30,9 +30,15 @@ use crate::mmio::Reg;
 use crate::regs::{sys, usb};
 
 /// How many polls a register wait gets before it is given up. The
-/// controller's own operations (reset, prime, flush, the end of a bus
-/// reset) take microseconds; this is milliseconds at 100 MHz.
+/// controller's own operations (reset, prime, flush) take microseconds;
+/// this is milliseconds at 100 MHz.
 const POLLS: u32 = 100_000;
+
+/// Polls for the host to end a bus reset (PORTSC PR clear). The host holds
+/// the bus in reset for 10 ms or more, 50 ms from a root port (USB 2.0
+/// TDRSTR); with [`POLLS`] the wait gave up part way, on the rev A board.
+/// A poll is a register read, at least two cycles: over 0.2 s at 100 MHz.
+const RESET_POLLS: u32 = 10_000_000;
 
 /// The DMA memory: dQHs, dTDs and packet buffers, in one static.
 struct Memory(UnsafeCell<EndpointMemory>);
@@ -60,8 +66,13 @@ fn io_fence() {
 }
 
 /// Spin until `done`, at most [`POLLS`] times.
-fn wait(mut done: impl FnMut() -> bool) -> bool {
-    (0..POLLS).any(|_| done())
+fn wait(done: impl FnMut() -> bool) -> bool {
+    wait_for(POLLS, done)
+}
+
+/// Spin until `done`, at most `polls` times.
+fn wait_for(polls: u32, mut done: impl FnMut() -> bool) -> bool {
+    (0..polls).any(|_| done())
 }
 
 /// The AG32's USB0 controller, as a [`Controller`].
@@ -214,7 +225,7 @@ impl Controller for Ag32Usb {
         let mut ok = wait(|| usb::ENDPTPRIME.read() == 0);
         usb::ENDPTFLUSH.write(u32::MAX);
         ok &= wait(|| usb::ENDPTFLUSH.read() == 0);
-        ok &= wait(|| usb::PORTSC.read() & usb::PORTSC_PR == 0);
+        ok &= wait_for(RESET_POLLS, || usb::PORTSC.read() & usb::PORTSC_PR == 0);
         // Address 0 again. The SDK leaves this to the controller; Linux's
         // ChipIdea UDC writes it (hw_usb_reset), and it costs nothing.
         usb::DEVICEADDR.write(0);
@@ -408,4 +419,26 @@ impl Controller for Ag32Usb {
     fn is_stalled(&self, ep: EpIndex) -> bool {
         Self::ctrl(ep.num()).is_some_and(|c| c.read() & (usb::CTRL_STALL << ep.ctrl_shift()) != 0)
     }
+}
+
+/// The controller's state, read only, for the boot report: USBCMD, USBSTS,
+/// PORTSC, DEVICEADDR, ENDPTSETUPSTAT, ENDPTPRIME, ENDPTSTATUS,
+/// ENDPTCOMPLETE, then ENDPTCTRL0 to 3. Reading changes nothing (USBSTS
+/// and the endpoint bits clear on a write of 1, never on a read). Before
+/// `Ag32Usb::init` the controller's clock may be off: call it after.
+pub fn snapshot() -> [u32; 12] {
+    [
+        usb::USBCMD.read(),
+        usb::USBSTS.read(),
+        usb::PORTSC.read(),
+        usb::DEVICEADDR.read(),
+        usb::ENDPTSETUPSTAT.read(),
+        usb::ENDPTPRIME.read(),
+        usb::ENDPTSTATUS.read(),
+        usb::ENDPTCOMPLETE.read(),
+        usb::ENDPTCTRL[0].read(),
+        usb::ENDPTCTRL[1].read(),
+        usb::ENDPTCTRL[2].read(),
+        usb::ENDPTCTRL[3].read(),
+    ]
 }

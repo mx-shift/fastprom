@@ -107,6 +107,12 @@ fn main() -> ! {
         if let Some(e) = &failed {
             if repeat.due() {
                 report::failure(&mut console, e);
+                report::usb_state(
+                    &mut console,
+                    usb.configured(),
+                    usb.fault(),
+                    &fastprom_hal::usb::snapshot(),
+                );
             }
         }
     }
