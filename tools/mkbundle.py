@@ -120,6 +120,22 @@ def write(out, manifest):
         print(f"  note: {n}")
 
 
+def usb_pads_configured(logic, part):
+    """Refuse a fabric built without tools/ag32/usb0.asf applied: its USB
+    pads keep their default pulls, and the firmware's USB never attaches
+    (no D+ pull-up, nothing on the host). Supra logs the assignment when
+    it applies it; the build's top.asf must hold the current file's."""
+    want = [l.strip() for l in open(os.path.join(REPO, "tools", "ag32", "usb0.asf"))
+            if l.strip().startswith("set_config")]
+    asf = open(os.path.join(logic, "top.asf")).read() if os.path.isfile(os.path.join(logic, "top.asf")) else ""
+    log = os.path.join(logic, "supra_run.log")
+    applied = os.path.isfile(log) and "USB pad pull configuration" in open(log, errors="replace").read()
+    if not all(w in asf for w in want) or not applied:
+        sys.exit(f"mkbundle: the {part} fabric in {os.path.relpath(logic)} was built without "
+                 "tools/ag32/usb0.asf's USB pad settings, so USB would never attach; "
+                 f"rebuild it (tools/ag32/run_flow.sh <AgRV_pio> {part} bram ...).")
+
+
 def real(args):
     with open(args.app, "rb") as fh:
         data = fh.read()
@@ -143,6 +159,7 @@ def real(args):
             notes.append(f"No fabric for {part}: {os.path.relpath(path)} was not built "
                          "(tools/ag32/run_flow.sh, AGM's SDK).")
             continue
+        usb_pads_configured(os.path.dirname(path), part)
         with open(path, "rb") as fh:
             fabrics.append(fabric_entry(args.out, part, fh.read(), rev, h["fabric_id"]))
     manifest = {"format": FORMAT, "board_rev": rev, "firmware": fw, "fabrics": fabrics}
