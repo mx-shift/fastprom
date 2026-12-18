@@ -44,32 +44,47 @@ function timeout(promise, what) {
 
 /** One claimed update interface: fastprom-web's `Link`. */
 export class UpdateLink {
-  constructor(device, found) {
+  constructor(device, found, note = () => {}) {
     this.device = device;
+    /** Where the link says what failed, for the page's log. */
+    this.note = note;
     this.iface = found.interfaceNumber;
     this.epOut = found.epOut;
     this.epIn = found.epIn;
   }
 
-  static async open(device) {
+  static async open(device, note) {
     if (!device.opened) await device.open();
     if (device.configuration === null) await device.selectConfiguration(1);
     const found = findUpdateInterface(device.configuration);
     if (!found) throw new Error('this device has no FastPROM update interface');
     await device.claimInterface(found.interfaceNumber);
-    return new UpdateLink(device, found);
+    note?.(`USB: opened, interface ${found.interfaceNumber} claimed (bulk OUT ${found.epOut}, IN ${found.epIn}).`);
+    return new UpdateLink(device, found, note);
+  }
+
+  /** A transfer, with what the browser said if it fails. */
+  async noted(what, promise) {
+    try {
+      return await promise;
+    } catch (e) {
+      this.note(`USB ${what} failed: ${e?.name}: ${e?.message}`);
+      throw e;
+    }
   }
 
   // The WebAssembly's buffers are views into its memory, which may move
   // while a transfer is pending: each is copied before the first await.
   async bulkOut(data) {
     const copy = new Uint8Array(data);
-    const r = await timeout(this.device.transferOut(this.epOut, copy), 'bulk OUT');
+    const r = await this.noted(`bulk OUT of ${copy.length}`, timeout(this.device.transferOut(this.epOut, copy), 'bulk OUT'));
+    if (r.status !== 'ok') this.note(`USB bulk OUT of ${copy.length}: ${r.status}`);
     return r.status;
   }
 
   async bulkIn(len) {
-    const r = await timeout(this.device.transferIn(this.epIn, len), 'bulk IN');
+    const r = await this.noted(`bulk IN of ${len}`, timeout(this.device.transferIn(this.epIn, len), 'bulk IN'));
+    if (r.status !== 'ok') this.note(`USB bulk IN of ${len}: ${r.status}`);
     if (r.status === 'stall') return null;
     if (r.status !== 'ok') throw new Error(`bulk IN: ${r.status}`);
     return new Uint8Array(r.data.buffer.slice(r.data.byteOffset, r.data.byteOffset + r.data.byteLength));
@@ -78,7 +93,8 @@ export class UpdateLink {
   /** The protocol's reset: a vendor request to the interface, no data. */
   async reset(request) {
     const setup = { requestType: 'vendor', recipient: 'interface', request, value: 0, index: this.iface };
-    const r = await timeout(this.device.controlTransferOut(setup), 'reset');
+    const r = await this.noted(`reset request ${request}`, timeout(this.device.controlTransferOut(setup), 'reset'));
+    if (r.status !== 'ok') this.note(`USB reset request ${request}: ${r.status}`);
     return r.status;
   }
 

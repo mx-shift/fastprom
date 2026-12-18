@@ -12,38 +12,83 @@ function gone() {
   return e;
 }
 
+/**
+ * Web Serial's non-fatal read errors: the byte is lost, the stream ends with
+ * the error, and the port's `readable` is a new stream to read on from.
+ * Recovery's own timeouts and retries deal with the lost byte. A glitch on
+ * the board's TX while the recovery loader takes over UART0 arrives as one.
+ */
+const LINE_ERRORS = new Set(['BreakError', 'FramingError', 'ParityError', 'BufferOverrunError']);
+
 /** An open port: fastprom-web's `SerialLink`. */
 export class SerialLink {
-  constructor(port) {
+  constructor(port, note = () => {}) {
     this.port = port;
+    /** Where the link says what happened on the line, for the page's log. */
+    this.note = note;
     this.buffer = [];
     this.waiters = [];
     this.closed = false;
     this.failed = null;
+    /** Bytes received in all. */
+    this.received = 0;
+    /** Line errors read through, by name. */
+    this.lineErrors = {};
     this.reader = port.readable.getReader();
     this.writer = port.writable.getWriter();
     this.pump();
   }
 
-  static async open(port) {
+  static async open(port, note) {
     await port.open(SERIAL_OPTIONS);
-    return new SerialLink(port);
+    note?.('Serial port open at 115200 8E1; line errors are read through.');
+    return new SerialLink(port, note);
   }
 
   /** Everything that arrives goes into the buffer; waiting reads wake. */
   async pump() {
-    try {
-      for (;;) {
-        const { value, done } = await this.reader.read();
-        if (done) break;
-        for (const b of value) this.buffer.push(b);
-        this.wake();
+    for (;;) {
+      try {
+        for (;;) {
+          const { value, done } = await this.reader.read();
+          if (done) {
+            if (!this.closed) {
+              this.failed = new Error('the read stream closed');
+              this.note(`Serial read stream closed after ${this.received} bytes received.`);
+            }
+            break;
+          }
+          for (const b of value) this.buffer.push(b);
+          this.received += value.length;
+          this.wake();
+        }
+        break;
+      } catch (e) {
+        if (this.closed) break;
+        if (!LINE_ERRORS.has(e?.name) || !this.port.readable) {
+          this.note(`Serial read failed: ${e?.name}: ${e?.message}`);
+          this.failed = e;
+          break;
+        }
+        this.lineErrors[e.name] = (this.lineErrors[e.name] || 0) + 1;
+        this.note(`Serial ${e.name} after ${this.received} bytes received: reading on.`);
+        try {
+          this.reader.releaseLock();
+          this.reader = this.port.readable.getReader();
+        } catch (e2) {
+          this.note(`Serial: no new reader after ${e.name}: ${e2?.name}: ${e2?.message}`);
+          this.failed = e2;
+          break;
+        }
       }
-    } catch (e) {
-      if (!this.closed) this.failed = e;
     }
     this.closed = true;
     this.wake();
+  }
+
+  /** The line errors read through, in words, or '' for none. */
+  lineErrorText() {
+    return Object.entries(this.lineErrors).map(([k, n]) => `${n} ${k}`).join(', ');
   }
 
   wake() {
@@ -57,7 +102,9 @@ export class SerialLink {
     // A copy: WebAssembly memory may move while the write is in flight.
     try {
       await this.writer.write(new Uint8Array(data));
-    } catch {
+    } catch (e) {
+      if (!this.failed) this.failed = e;
+      this.note(`Serial write failed: ${e?.name}: ${e?.message}`);
       throw gone();
     }
   }

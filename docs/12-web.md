@@ -70,9 +70,13 @@ from `fastprom-usb` and `fastprom-core` too (`usbIds()`).
 to `n` bytes, returning when they have arrived or after a timeout with
 what has; drop what is buffered; sleep. `serial.js`'s `SerialLink` keeps a
 reader running into a buffer, so a read with a timeout is a wait on the
-buffer. The port is opened at the mask ROM's framing (115200 8E1) and
-never changed: the recovery loader sets UART0 to the same from its own
-clock. In tests, `sim::SimSerial` is the simulated board's UART, a read's
+buffer. A parity or framing error, a break or an overrun ends Web Serial's
+read with that error and leaves the port a new stream: the reader takes
+it and carries on, the byte is lost, and recovery's timeouts and retries
+deal with it (the log counts them). Any other read error is the port
+gone. The port is opened at the mask ROM's framing (115200 8E1) and
+never changed: the recovery loader measures the host's sync byte, as the
+mask ROM does, and sets UART0 to match. In tests, `sim::SimSerial` is the simulated board's UART, a read's
 timeout being time the simulator lets pass.
 
 After `REBOOT` the page waits (`getDevices`, every 200 ms, 20 s at most)

@@ -134,6 +134,19 @@ test('recovery retries through faults on the wire', async ({ page }) => {
   await expect(page.locator('#d-fw')).toHaveText('0.2.0');
 });
 
+test('recovery reads through a framing error on the serial port', async ({ page }) => {
+  await open(page, '?sim&blank&bundle=test-bundle-A/');
+  await intoBootLoader(page);
+  // Web Serial ends the read with a FramingError and gives a new stream: the
+  // port has not gone away, and the lost byte is retried.
+  await page.locator('#sim-fault-kind').selectOption('framing');
+  await page.locator('#sim-fault-after').fill('400');
+  await page.getByRole('button', { name: 'Inject' }).click();
+  await startRecovery(page);
+  await expect(page.locator('#r-done')).toContainText('Recovered', { timeout: 45000 });
+  await expect(page.locator('#log')).toContainText('Serial line errors read through: 1 FramingError.');
+});
+
 test('recovery refuses a chip that is not the AG32VF303', async ({ page }) => {
   await open(page, '?sim&blank&device=0x12340001&bundle=test-bundle-A/');
   await intoBootLoader(page);

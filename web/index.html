@@ -147,7 +147,7 @@
       <p><button id="sim-off" type="button">Power off</button> <button id="sim-on" type="button">Power on</button></p>
       <p><label><input type="checkbox" id="sim-boot0"> BOOT0 held at 3.3 V by the fixture (read at power-on)</label></p>
       <p><label>A fault on the serial wire
-        <select id="sim-fault-kind"><option value="corrupt">a byte to the board corrupted</option><option value="drop">a byte from the board lost</option></select></label>
+        <select id="sim-fault-kind"><option value="corrupt">a byte to the board corrupted</option><option value="drop">a byte from the board lost</option><option value="framing">a framing error on a byte from the board</option></select></label>
         <label>after <input id="sim-fault-after" type="number" min="1" value="20000" inputmode="numeric"> bytes</label>
         <button id="sim-fault" type="button">Inject</button></p>
       <p id="sim-status" class="status" aria-live="polite"></p>

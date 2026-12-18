@@ -27,14 +27,31 @@ class FakePort {
     const tick = () => this.serial.tick();
     let open = true;
     let wake = null;
-    this.readable = new ReadableStream({
+    // Bytes read from the board but not yet delivered: what followed a line
+    // error, for the next stream.
+    let carry = new Uint8Array(0);
+    const serial = this.serial;
+    const stream = () => new ReadableStream({
       pull: async (controller) => {
         for (;;) {
           if (!open) {
             controller.close();
             return;
           }
-          const b = sim.serialRead(4096);
+          let b = carry.length ? carry : sim.serialRead(4096);
+          carry = new Uint8Array(0);
+          const fault = serial.pendingLineError;
+          if (b.length && fault && fault.after <= b.length) {
+            // As Web Serial: the bytes before arrive, the faulty one is lost,
+            // the stream errors, and the port has a new one.
+            serial.pendingLineError = null;
+            if (fault.after > 1) controller.enqueue(b.slice(0, fault.after - 1));
+            carry = b.slice(fault.after);
+            this.readable = stream();
+            controller.error(new DOMException('A framing error was detected.', fault.name));
+            return;
+          }
+          if (fault && b.length) fault.after -= b.length;
           if (b.length) {
             controller.enqueue(b);
             return;
@@ -54,6 +71,7 @@ class FakePort {
         open = false;
       },
     });
+    this.readable = stream();
     this.writable = new WritableStream({
       write: (chunk) => {
         if (!open) throw new DOMException('The port is closed.', 'NetworkError');
@@ -83,6 +101,12 @@ export class FakeSerial extends EventTarget {
     this.tick = tick;
     this.port = new FakePort(this);
     this.permitted = false;
+    this.pendingLineError = null;
+  }
+
+  /** A line error (Web Serial's name for it) on the `after`th byte from the board from now. */
+  lineError(name, after) {
+    this.pendingLineError = { name, after };
   }
 
   async getPorts() {

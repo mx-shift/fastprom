@@ -95,6 +95,8 @@ async function run(fn) {
 function failed(e) {
   const name = e?.name ?? '';
   let msg = e?.message ?? String(e);
+  // What the browser said, before it is put in words for the user.
+  log(`(${name || 'error'}: ${msg})`);
   if (name === 'Gone' || name === 'NetworkError') {
     dropDevice();
     msg = 'The board went away: unplugged, or its power was lost. Power it, connect again, and run '
@@ -129,7 +131,7 @@ async function connect() {
 async function attach(dev) {
   if (st.link) await st.link.close();
   st.device = dev;
-  st.link = await UpdateLink.open(dev);
+  st.link = await UpdateLink.open(dev, log);
   await refresh();
 }
 
@@ -528,7 +530,7 @@ async function recoverBoard() {
   log(`Recovering the board: ${p ? `firmware ${b.firmware.version} and the fabric for ${p}` : 'the update mode only'}.`);
   let link;
   try {
-    link = await SerialLink.open(st.port);
+    link = await SerialLink.open(st.port, log);
   } catch (e) {
     throw new Error(`The serial port could not be opened (${e.message}): is another program using it?`);
   }
@@ -537,10 +539,13 @@ async function recoverBoard() {
     report = JSON.parse(await fp.recover(link, st.bundleText, p, loader, dfu, options, app, bits, page, progress));
   } catch (e) {
     // The board's answers, already in words; never the USB board's "went away".
+    if (link.lineErrorText()) log(`Serial line errors read through: ${link.lineErrorText()}.`);
+    if (link.failed) log(`The serial port ended: ${link.failed.name}: ${link.failed.message}`);
     throw new Error(e.message);
   } finally {
     await link.close();
   }
+  if (link.lineErrorText()) log(`Serial line errors read through: ${link.lineErrorText()}.`);
   log(`Found ${report.found}${report.unprotected ? '; read protection removed' : ''}${report.uploaded ? '; the recovery loader uploaded' : ''}.`);
   if (report.before.length) log(`The flash held ${report.before.join(' and ')}.`);
   if (report.retries) log(`${report.retries} command${report.retries > 1 ? 's' : ''} retried after a fault on the wire.`);
@@ -625,6 +630,11 @@ function startSim() {
   $('sim-fault').addEventListener('click', () => {
     const kind = $('sim-fault-kind').value;
     const n = Math.max(1, Number($('sim-fault-after').value) || 1);
+    if (kind === 'framing') {
+      st.serial.lineError('FramingError', n);
+      log(`Simulator: a framing error on a byte from the board ${n} bytes from now.`);
+      return;
+    }
     st.sim.injectFault(kind, n);
     log(`Simulator: ${kind === 'drop' ? 'a byte from the board lost' : 'a byte to the board corrupted'} ${n} bytes from now.`);
   });
