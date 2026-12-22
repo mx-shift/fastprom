@@ -1,6 +1,6 @@
 # FastPROM
 
-<img src="docs/images/fastprom-rev-a.jpg" alt="A rev A FastPROM: the upper board, with its USB-C socket and image-select switch, stacked on the lower board's DIP-20 pins" width="400">
+<img src="docs/images/fastprom-rev-a.jpg" alt="A rev A FastPROM: the upper board, with its USB-C socket and image-select switch, stacked on the lower board's DIP-20 pins" width="510">
 
 A drop-in replacement for 20-pin bipolar PROMs (82S147, 63S481, 82S135,
 63S281 and their kin), in the spirit of [One ROM](https://onerom.org/) but
