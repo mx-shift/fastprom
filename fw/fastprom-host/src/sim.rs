@@ -205,6 +205,21 @@ impl Board {
         let table = ImageTable::parse(&flash[Self::offset(TABLE_BASE)..])
             .map_err(|_| Status::InvalidData)?;
         let bank = self.bank.get().ok_or(Status::PreconditionNotMet)?;
+        // The fabric's block RAM is its part's depth (the part's key, as
+        // "512x8"): the application refuses a table of another depth.
+        let page: [u8; PAGE_LEN] = flash[Self::offset(MANIFEST_BASE)..][..PAGE_LEN]
+            .try_into()
+            .map_err(|_| Status::InvalidData)?;
+        let (_, manifest) = Manifest::decode(&page).map_err(|_| Status::InvalidData)?;
+        let fabric_depth = manifest
+            .part
+            .as_str()
+            .split('x')
+            .next()
+            .and_then(|d| d.parse::<u32>().ok());
+        if fabric_depth != Some(table.depth()) {
+            return Err(Status::InvalidData);
+        }
         let image = table.image(bank).ok_or(Status::InvalidData)?;
         if crc32(image.words()) != image.crc32() {
             return Err(Status::InvalidData);

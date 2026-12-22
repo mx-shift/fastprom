@@ -150,14 +150,17 @@ def real(args):
     os.makedirs(args.out)
     with open(os.path.join(args.out, name), "wb") as fh:
         fh.write(data)
-    with open(os.path.join(REPO, "tools", "partdb.yaml")) as fh:
-        parts = yaml.safe_load(fh)["parts"]
+    # The parts the board's copper serves (tools/boardmap.yaml): a page
+    # user is offered nothing else.
+    with open(os.path.join(REPO, "tools", "boardmap.yaml")) as fh:
+        parts = yaml.safe_load(fh)["boards"]["fastprom-upper"]["supports"]
     fabrics, notes = [], ["The DFU stage is not updated over USB: only by UART recovery (J3)."]
     for part in parts:
         path = os.path.join(args.fabric_dir, f"{part}-bram", "logic", "top.bin")
         if not os.path.isfile(path):
-            notes.append(f"No fabric for {part}: {os.path.relpath(path)} was not built "
-                         "(tools/ag32/run_flow.sh, AGM's SDK).")
+            # For whoever builds the page, not for its users.
+            print(f"mkbundle: no fabric for {part}: {os.path.relpath(path)} was not built "
+                  "(tools/ag32/run_flow.sh, AGM's SDK).", file=sys.stderr)
             continue
         usb_pads_configured(os.path.dirname(path), part)
         with open(path, "rb") as fh:
@@ -188,8 +191,9 @@ def synthetic(args):
     os.makedirs(args.out)
     with open(os.path.join(args.out, name), "wb") as fh:
         fh.write(data)
-    bitstream = bytes(rng.getrandbits(8) for _ in range(20000))
-    fabrics = [fabric_entry(args.out, "512x8", bitstream, args.board_rev, fw_stamp.FABRIC_ID)]
+    fabrics = [fabric_entry(args.out, part, bytes(rng.getrandbits(8) for _ in range(20000)),
+                            args.board_rev, fw_stamp.FABRIC_ID)
+               for part in ("512x8", "256x8")]
     lcode = bytes(rng.getrandbits(8) for _ in range(3000))
     loader = fw_stamp.loader_header(lcode, version, args.board_rev) + lcode
     dfu = bytes(rng.getrandbits(8) for _ in range(12000))
