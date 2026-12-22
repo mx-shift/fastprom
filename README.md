@@ -2,10 +2,12 @@
 
 <img src="docs/images/fastprom-rev-a.jpg" alt="A rev A FastPROM: the upper board, with its USB-C socket and image-select switch, stacked on the lower board's DIP-20 pins" width="510">
 
-A replacement for 20-pin bipolar PROMs (82S147, 63S481, 82S135, 63S281 and
-similar) with 45-75 ns access times. The read path runs in the FPGA fabric
-of an AGM AG32. Images are loaded over USB from a web page, and a switch
-selects one of four.
+FastPROM replaces 20-pin bipolar PROMs like the 82S147, 63S481, 82S135 and
+63S281. Those parts have 45-75 ns access times, which is too fast for a
+microcontroller doing lookups in software, so FastPROM does the lookup in
+the FPGA fabric of an AGM AG32. Images are loaded over USB using a web page.
+Up to four images can be stored on the board, and a DIP switch chooses
+which one is used.
 
 ## Releases
 
