@@ -24,7 +24,7 @@ The FPGA design is the same for every image. At boot, the firmware copies
 the selected image from flash into memory inside the FPGA, and the FPGA
 answers reads from there. The figures below are
 maxima from AGM's timing model for the placed and routed design, including
-the bus buffers and board-to-board connector (`docs/03-timing-budget.md`).
+the bus buffers and board-to-board connector.
 
 | | 512x8 | 256x8 |
 |---|---|---|
@@ -53,15 +53,13 @@ of the socket's width, stacked 3 mm apart on a Hirose DF40 connector:
   clip-on UART programmer.
 
 The boards support the 512x8 and 256x8 tri-state parts.
-`docs/09-two-board-stack.md` and `docs/05-hardware.md` have the design.
 
 ## Updating it
 
 A web page (`web/`) loads ROM images and updates the firmware and FPGA
-configuration over USB, using WebUSB in a Chromium browser. It can also recover a blank
-or bricked board through the AG32's mask-ROM loader, using a 3.3 V
-USB-serial adapter clipped onto the SOICbite. See `docs/10-updates.md` and
-`docs/12-web.md`.
+configuration over USB, using WebUSB in a Chromium browser. It can also
+recover a blank or bricked board through the AG32's mask-ROM loader, using
+a 3.3 V USB-serial adapter clipped onto the SOICbite.
 
 ## Repository
 
@@ -73,14 +71,11 @@ web/      the update page
 tools/    part database, board map, and the generators for constraints,
           schematics, layout and panel
 hw/       footprints, routing and revision; KiCad files are built here by make
-docs/     design documents, numbered
-DESIGN_NOTES.md  the reasoning and numbers behind each electrical choice
 ```
 
 Everything downstream of `tools/partdb.yaml`, `tools/boardmap.yaml` and the
 committed routing is generated; the schematics, boards and fabrication files
-are built, not checked in. Building, flashing and releasing:
-`docs/06-build-and-flash.md`. In short:
+are built, not checked in.
 
 ```
 make test                          # simulation suite + firmware tests
