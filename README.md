@@ -14,16 +14,14 @@ period relied on. FastPROM puts the read path in the FPGA fabric of an AGM
 AG32, a RISC-V microcontroller with an AGRV2K fabric on the same die. The
 processor loads the contents at boot and is then out of the path.
 
-## Status
+## Releases
 
-Rev A hardware is released
-([hw-rev-A](https://github.com/mx-shift/fastprom/releases/tag/hw-rev-A))
-and on order from JLCPCB: five assembled panels, 25 modules. The fabric,
-firmware and update page are built and tested in simulation.
-
-Nothing has run on silicon yet. Next: bring rev A up, measure how long
-after power-on the fabric is live, and check the timing below on real
-parts.
+* Hardware: rev A
+  ([hw-rev-A](https://github.com/mx-shift/fastprom/releases/tag/hw-rev-A)),
+  with fabrication and assembly files for JLCPCB.
+* Firmware: 1.0.0
+  ([fw-v1.0.0](https://github.com/mx-shift/fastprom/releases/tag/fw-v1.0.0)),
+  with the fabric and the update page.
 
 ## Timing
 
@@ -41,8 +39,8 @@ and board-to-board connector (`docs/03-timing-budget.md`).
 Each limit is the part's fastest grade, then its common grade. FastPROM
 meets the common grades, such as the 82S147A's. It does not support the
 fastest grades (63S481A, Am27S29SA and MB7124Y at 30 ns; 63S281A at 28 ns),
-whose tAA it misses. These figures are datasheet maxima: measured at the
-socket on the first board, tAA is 22.1 ns at most.
+whose tAA it misses. These figures are worst-case maxima; measured at the
+socket, tAA is 17.6-22.0 ns.
 
 LOGIC mode instead synthesises the contents into the fabric as
 combinational logic. It is faster (24.6 ns tAA on incompressible 512x8
