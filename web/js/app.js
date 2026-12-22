@@ -23,6 +23,8 @@ const st = {
   ids: null,
   sim: null,
   parts: {},
+  // The part the user picked on the Firmware tab, over the board's own.
+  uPart: null,
   device: null,
   link: null,
   info: null,
@@ -46,10 +48,50 @@ function el(tag, attrs = {}, ...kids) {
   return e;
 }
 
+/**
+ * Add a line to the log. The log scrolls itself, never the page: it follows
+ * the newest line unless the reader has scrolled it back.
+ */
 function log(msg) {
-  const li = el('li', { text: msg });
-  $('log').append(li);
-  li.scrollIntoView({ block: 'nearest' });
+  const box = $('log');
+  const following = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
+  box.append(el('li', { text: msg }));
+  if (following) box.scrollTop = box.scrollHeight;
+}
+
+// ---- tabs ----------------------------------------------------------------------------
+
+const TABS = ['board', 'images', 'firmware', 'recovery'];
+
+/** Show page `name`; the URL's fragment keeps it across a reload. */
+function showTab(name) {
+  const tab = TABS.includes(name) ? name : TABS[0];
+  for (const t of TABS) {
+    const on = t === tab;
+    $(`tab-${t}`).setAttribute('aria-selected', String(on));
+    $(`tab-${t}`).tabIndex = on ? 0 : -1;
+    $(`page-${t}`).hidden = !on;
+  }
+  // Not the tab's own name: the browser would scroll to the element of
+  // that id.
+  if (location.hash !== `#tab=${tab}`) history.replaceState(null, '', `${location.search}#tab=${tab}`);
+}
+
+function startTabs() {
+  TABS.forEach((t, i) => {
+    const tab = $(`tab-${t}`);
+    tab.addEventListener('click', () => showTab(t));
+    // Arrow keys move along the tabs (WAI-ARIA tabs pattern).
+    tab.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      const next = TABS[(i + step + TABS.length) % TABS.length];
+      showTab(next);
+      $(`tab-${next}`).focus();
+    });
+  });
+  showTab(location.hash.replace(/^#tab=/, ''));
+  window.addEventListener('hashchange', () => showTab(location.hash.replace(/^#tab=/, '')));
 }
 
 function showError(msg) {
@@ -186,6 +228,12 @@ async function reattach(bcd, what) {
   await attach(dev);
 }
 
+/** A part with a few of the chips it stands in for. */
+function partLabel(p) {
+  const chips = st.parts[p]?.chips;
+  return chips ? `${p} (${chips.slice(0, 3).join(', ')}...)` : p;
+}
+
 /** parts.json's keys, for fastprom-web: what an image table's part may be. */
 function knownParts() {
   return JSON.stringify(Object.keys(st.parts));
@@ -224,6 +272,8 @@ function render() {
     ? `Connected: ${i.mode === 'dfu' ? 'update mode' : 'running its firmware'}.`
     : 'Not connected.';
   $('device').hidden = !i;
+  $('positions').hidden = !i;
+  $('connect-intro').hidden = !!i;
   if (i) renderDevice(i);
   renderImages(busy);
   renderUpdate(busy);
@@ -236,20 +286,24 @@ function renderDevice(i) {
     ? 'Update mode (the DFU stage): the socket is off'
     : 'Its firmware, serving the socket';
   const app = i.app;
-  $('d-fw').textContent = app
-    ? `${app.version}${app.committed ? '' : ' (written, not committed: the board stays in update mode)'}`
+  // The fabric is part of the firmware to the user: a missing or
+  // uncommitted one is an unfinished firmware update.
+  const fabricOk = i.fabric?.committed;
+  $('d-fw').textContent = (app
+    ? `${app.version}${app.committed ? '' : ' (written, not committed)'}`
       + (i.mode === 'dfu' ? `; update mode ${i.fw_version}` : '')
-    : `none (update mode ${i.fw_version})`;
+    : `none (update mode ${i.fw_version})`)
+    + (fabricOk ? '' : ': incomplete, update the firmware');
+  $('d-fw').title = i.fabric
+    ? `Fabric: ${i.fabric.part}, interface ${i.fabric.fabric_id}, CRC ${hex(i.fabric.crc)}${i.fabric.committed ? '' : ' (not committed)'}`
+    : 'Fabric: none';
   $('d-rev').textContent = i.board_rev;
   const bp = boardPart();
   $('d-part').textContent = !bp
     ? (i.table ? `unknown (its image table says "${i.table.part}", which is not a part)` : 'unknown')
     : bp.source === 'table'
-      ? `${bp.part} (from its image table: it has no fabric manifest)`
+      ? `${bp.part} (from its image table)`
       : bp.part;
-  $('d-fabric').textContent = i.fabric
-    ? `${i.fabric.part}, interface ${i.fabric.fabric_id}, CRC ${hex(i.fabric.crc)}${i.fabric.committed ? '' : ' (not committed)'}`
-    : 'no manifest';
   $('d-bank').textContent = i.bank === null ? 'not read' : `position ${i.bank} (${switchText(i.bank)})`;
   const rows = [];
   const images = st.tableSummary?.images ?? [];
@@ -259,7 +313,7 @@ function renderDevice(i) {
       ? `${img.name}${img.intact ? '' : ' (damaged)'}${i.bank === n ? ' - selected by the switch' : ''}`
       : 'nothing: the socket stays off';
     rows.push(el('tr', {},
-      el('th', { scope: 'row', text: `${n} (${switchText(n)})` }),
+      el('th', { scope: 'row', text: String(n), title: switchText(n) }),
       el('td', { text: what }),
       el('td', { class: 'mono', text: img ? hex(img.crc) : '' })));
   }
@@ -289,7 +343,7 @@ function buildSlots() {
   }
   const bp = boardPart();
   if (bp?.source === 'table') {
-    intro.append(`The board has no fabric manifest (an interrupted fabric update?): its image table says part ${bp.part}. `);
+    intro.append(`The board's firmware does not say its part (an update cut short?): its image table says ${bp.part}. `);
   }
   if (!bp) {
     const sel = el('select', { id: 'img-part' }, el('option', { value: '', text: 'choose...' }),
@@ -303,9 +357,8 @@ function buildSlots() {
     sel.value = g.part;
   }
   if (g) {
-    intro.append(`Part ${g.part}: ${g.depth} words of ${g.width} bits. A binary file (.bin, one byte per word) `
-      + 'or a text file of hex words (.hex). A shorter file is padded with blank words (all ones, as an '
-      + 'unprogrammed PROM reads).');
+    intro.append(`Part ${g.part}: ${g.depth} words of ${g.width} bits. A .bin (a byte per word) or .hex `
+      + 'file; a shorter one is padded with blank words.');
   }
   const current = st.tableSummary;
   const sameShape = current && g && current.depth === g.depth && current.width === g.width;
@@ -328,7 +381,7 @@ function buildSlots() {
     file.addEventListener('change', () => checkFile(n));
     slots.push(el('div', { class: 'slot' },
       el('h3', { text: `Position ${n} (${switchText(n)})` }),
-      el('div', { class: 'row' }, el('label', { for: `slot-${n}-kind`, text: 'Holds' }), kind, file),
+      el('div', { class: 'row' }, el('label', { for: `slot-${n}-kind`, text: `Position ${n} holds`, class: 'vh' }), kind, file),
       note));
   }
   $('slots').replaceChildren(...slots);
@@ -347,46 +400,60 @@ function renderUpdate(busy) {
   const box = $('bundle-info');
   const form = $('update-form');
   form.disabled = true;
+  st.updatePlan = null;
   if (!st.bundle) return;
   const b = st.bundle;
-  const facts = [];
-  if (b.firmware) facts.push(`firmware ${b.firmware.version}`);
-  if (b.fabrics.length) facts.push(`fabric for ${b.fabrics.map((f) => f.part).join(', ')}`);
-  const kids = [el('p', { text: `Published with this page, for board revision ${b.board_rev}: ${facts.join('; ') || 'nothing'}.` })];
+  const what = b.firmware ? `firmware ${b.firmware.version}` : 'no firmware';
+  const kids = [el('p', { text: `Published with this page, for board revision ${b.board_rev}: ${what}.` })];
   for (const n of b.notes) kids.push(el('p', { class: 'note', text: n }));
   if (!st.info) {
     kids.push(el('p', { text: 'Connect a board to see what it needs.' }));
     box.replaceChildren(...kids);
+    $('u-status').textContent = '';
+    $('u-part-row').hidden = true;
+    st.uPart = null;
     return;
   }
+  // The part to write: the board's, unless the user picks another.
   const bp = boardPart();
-  const chosen = bp ? null : ($('u-part').value || null);
+  const parts = b.fabrics.map((f) => f.part);
+  const sel = $('u-part');
+  sel.replaceChildren(...(bp ? [] : [el('option', { value: '', text: 'choose...' })]),
+    ...parts.map((p) => el('option', { value: p, text: partLabel(p) })));
+  sel.value = st.uPart ?? bp?.part ?? '';
+  const chosen = sel.value || null;
+  $('u-part-row').hidden = parts.length === 0 || (parts.length === 1 && parts[0] === bp?.part);
   const plan = JSON.parse(fp.planUpdate(st.bundleText, JSON.stringify(st.info), chosen, knownParts()));
   if (plan.refuse) {
     kids.push(el('div', { class: 'notice error', role: 'alert', id: 'refuse' }, el('p', { text: plan.refuse })));
     box.replaceChildren(...kids);
+    $('u-status').textContent = '';
     return;
   }
   box.replaceChildren(...kids);
-  const offer = (o, box, what) => {
-    $(box).disabled = !o.available;
-    if (!o.available) $(box).checked = false;
-    else if (!st.planned) $(box).checked = !o.up_to_date;
-    $(what).textContent = o.available
-      ? (o.up_to_date ? `(up to date: ${o.new})` : `(${o.current ?? 'none'} → ${o.new})`)
-      : `(${o.reason})`;
-  };
-  offer(plan.firmware, 'u-fw', 'u-fw-what');
-  offer(plan.fabric, 'u-fabric', 'u-fabric-what');
-  st.planned = true;
-  const needPart = !bp && b.fabrics.length > 0;
-  $('u-part-row').hidden = !needPart;
-  if (needPart && $('u-part').options.length === 0) {
-    $('u-part').replaceChildren(el('option', { value: '', text: 'choose...' }),
-      ...b.fabrics.map((f) => el('option', { value: f.part, text: f.part })));
-  }
+  // Firmware and fabric are one update to the user: whatever is not this
+  // release's is written; when everything is, Update writes it all again.
+  const fw = plan.firmware;
+  const fab = plan.fabric;
+  const current = (o) => o.available && o.up_to_date;
+  const all = (!fw.available || fw.up_to_date) && (!fab.available || fab.up_to_date);
+  const doFw = fw.available && (all || !fw.up_to_date);
+  const doFabric = fab.available && (all || !fab.up_to_date);
+  const needPart = !bp && parts.length > 0;
+  const has = st.info.app?.version ?? 'none';
+  let status;
+  if (!fw.available && !fab.available) status = `Nothing to write: ${fw.reason}.`;
+  else if (needPart && !chosen) status = `The board has firmware ${has}. It does not say its part: choose it.`;
+  else if (bp && chosen && chosen !== bp.part) {
+    status = `Update makes the board a ${chosen}, firmware ${fw.new ?? has}. `
+      + 'Its ROM images are then refused: write new ones after.';
+  } else if (all) status = `Up to date: ${fw.new ?? has}. Update writes it again.`;
+  else if (current(fw)) status = `The board has firmware ${has}, not all of it written: Update finishes it.`;
+  else status = `The board has firmware ${has}; Update writes ${fw.new ?? has}.`;
+  $('u-status').textContent = status;
+  st.updatePlan = { doFw, doFabric };
   form.disabled = busy;
-  $('update-btn').disabled = busy || !($('u-fw').checked || $('u-fabric').checked);
+  $('update-btn').disabled = busy || (needPart && !chosen) || !(doFw || doFabric);
 }
 
 // ---- images ---------------------------------------------------------------------------
@@ -446,7 +513,7 @@ async function loadImage() {
   log(`Loaded: the socket serves position ${n}, ${img?.name ?? 'nothing'}.`);
 }
 
-// ---- firmware and fabric ----------------------------------------------------------------
+// ---- firmware --------------------------------------------------------------------------
 
 async function fetchBytes(name) {
   const r = await fetch(new URL(name, new URL(BUNDLE, location.href)));
@@ -456,9 +523,8 @@ async function fetchBytes(name) {
 
 async function updateBoard() {
   const b = st.bundle;
-  const doFw = $('u-fw').checked;
-  const doFabric = $('u-fabric').checked;
-  const p = boardPart()?.part ?? $('u-part').value;
+  const { doFw, doFabric } = st.updatePlan;
+  const p = $('u-part').value || boardPart()?.part;
   // Every file fetched and checked before the board is touched.
   let fw = null;
   let fabric = null;
@@ -468,7 +534,7 @@ async function updateBoard() {
   }
   if (doFabric) {
     const f = b.fabrics.find((x) => x.part === p);
-    if (!f) throw new Error('Choose the part whose fabric to write.');
+    if (!f) throw new Error('Choose the board\'s part.');
     fabric = { part: p, bits: await fetchBytes(f.file), page: await fetchBytes(f.manifest) };
   }
   if (st.info.mode === 'application') {
@@ -488,7 +554,7 @@ async function updateBoard() {
   log('Restarting the board');
   await fp.rebootApplication(st.link);
   await reattach(st.ids.bcdApplication, 'running its firmware');
-  st.planned = false;
+  st.uPart = null;
   log(`Done: the board runs firmware ${st.info.fw_version}.`);
 }
 
@@ -506,8 +572,8 @@ function renderRecovery(busy) {
   const sel = $('r-part');
   if (sel.options.length === 0) {
     sel.replaceChildren(
-      ...b.fabrics.map((f) => el('option', { value: f.part, text: `${f.part} (${st.parts[f.part]?.chips.slice(0, 3).join(', ') ?? ''}...)` })),
-      el('option', { value: '', text: 'none: the update mode only, no firmware or fabric' }),
+      ...b.fabrics.map((f) => el('option', { value: f.part, text: partLabel(f.part) })),
+      el('option', { value: '', text: 'none: the update mode only, no firmware' }),
     );
   }
   $('r-part-row').hidden = b.fabrics.length === 0;
@@ -558,7 +624,7 @@ async function recoverBoard() {
     bits = await fetchBytes(f.file);
     page = await fetchBytes(f.manifest);
   }
-  log(`Recovering the board: ${p ? `firmware ${b.firmware.version} and the fabric for ${p}` : 'the update mode only'}.`);
+  log(`Recovering the board: ${p ? `firmware ${b.firmware.version} for part ${p}` : 'the update mode only'}.`);
   let link;
   try {
     link = await SerialLink.open(st.port, log);
@@ -675,6 +741,7 @@ function startSim() {
 // ---- start ------------------------------------------------------------------------------
 
 async function main() {
+  startTabs();
   await init();
   st.ids = JSON.parse(fp.usbIds());
   st.parts = await (await fetch('parts.json')).json();
@@ -699,7 +766,8 @@ async function main() {
   $('host-off').addEventListener('change', () => render());
   $('load-btn').addEventListener('click', () => run(loadImage));
   $('update-btn').addEventListener('click', () => run(updateBoard));
-  for (const id of ['u-fw', 'u-fabric', 'u-part', 'r-part', 'r-rev']) $(id).addEventListener('change', () => render());
+  $('u-part').addEventListener('change', () => { st.uPart = $('u-part').value || null; });
+  for (const id of ['u-part', 'r-part', 'r-rev']) $(id).addEventListener('change', () => render());
   $('r-port').addEventListener('click', () => run(choosePort));
   $('r-go').addEventListener('click', () => run(recoverBoard));
   await loadBundle();

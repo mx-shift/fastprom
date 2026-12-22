@@ -32,6 +32,16 @@ recovery procedure (`recovery.rs`, over `fastprom-core`'s `recovery`:
 the option bytes, the loader's header, the loader's command server). The
 JavaScript is the page: devices, ports, files, buttons, text.
 
+The page is four tabs - the board, its ROM images, firmware, and
+recovery - between a header holding Connect and a log along the bottom.
+The firmware tab treats the application and the fabric as one update: it
+writes whichever of them is not the published one, or both again when
+the board already has them, and the board tab reports a missing or
+uncommitted fabric as incomplete firmware. Its Part list starts at the board's part;
+another part rewrites the fabric for that part. It fits an 800 x 600 screen without scrolling; a new log line
+scrolls only the log, and only when it was already showing its last line.
+The tab shown is kept in the address (`#tab=recovery`).
+
 ### The transport
 
 `fastprom_host::Transport` is three async calls: bulk OUT, bulk IN, and
@@ -269,7 +279,9 @@ JavaScript about 42 KB, unminified.
   released and connected over USB; a lost and a corrupted byte on the
   wire, retried; a chip with another device ID refused with nothing
   written; the revision confirmation; phone width (Pixel 7, no horizontal
-  scroll); and the bundle `make web` published, updating a board with an
+  scroll); every tab fitting 800 x 600, connected and not, with the log
+  scrolling only itself; a board turned into a 256x8 and back from the firmware tab,
+  its 512x8 images refused in between; and the bundle `make web` published, updating a board with an
   older version and recovering a blank one. Every test fails on any
   console error or warning. About 20 s with the image pulled;
   `scripts/release_fw.sh` runs it.

@@ -27,6 +27,12 @@ async function connect(page) {
 
 const row = (page, n) => page.locator('#d-table tr').nth(n);
 
+/** Show one of the page's tabs. */
+async function tab(page, name) {
+  await page.getByRole('tab', { name }).click();
+  await expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+}
+
 test('connect shows the board', async ({ page }) => {
   await open(page);
   await expect(page.locator('#sim-banner')).toBeVisible();
@@ -35,11 +41,11 @@ test('connect shows the board', async ({ page }) => {
   await expect(page.locator('#d-fw')).toHaveText('0.1.0');
   await expect(page.locator('#d-rev')).toHaveText('A');
   await expect(page.locator('#d-part')).toHaveText('512x8');
-  await expect(page.locator('#d-fabric')).toContainText('512x8, interface 1');
+  await expect(page.locator('#d-fw')).toHaveAttribute('title', /512x8, interface 1/);
   await expect(page.locator('#d-bank')).toHaveText('position 0 (switch 1 off, 2 off)');
   for (let n = 0; n < 4; n++) await expect(row(page, n)).toContainText(`factory-${n}.bin`);
   await expect(row(page, 0)).toContainText('selected by the switch');
-  await expect(page.locator('#u-fw-what')).toHaveText('(0.1.0 → 0.2.0)');
+  await expect(page.locator('#u-status')).toContainText('Update writes 0.2.0');
   // Recovery is offered, with the J3 wiring.
   await expect(page.locator('#j3')).toContainText('the adapter\'s RX');
   await expect(page.locator('#r-plan')).toContainText('the fabric for part 512x8; the firmware 0.2.0');
@@ -80,6 +86,7 @@ async function intoBootLoader(page) {
 }
 
 async function startRecovery(page) {
+  await tab(page, 'Recovery');
   await page.locator('#r-part').selectOption('512x8');
   await page.getByLabel(/The board is revision A/).check();
   await page.getByRole('button', { name: 'Choose the serial port' }).click();
@@ -104,7 +111,7 @@ test('recovery provisions a blank board, which then boots on USB', async ({ page
   await expect(page.locator('#d-fw')).toHaveText('0.2.0');
   await expect(page.locator('#d-part')).toHaveText('512x8');
   await expect(page.locator('#d-table')).toContainText('The board has no valid image table.');
-  await expect(page.locator('#u-fw-what')).toHaveText('(up to date: 0.2.0)');
+  await expect(page.locator('#u-status')).toContainText('Up to date: 0.2.0');
 });
 
 test('recovery retries through faults on the wire', async ({ page }) => {
@@ -159,6 +166,7 @@ test('recovery refuses a chip that is not the AG32VF303', async ({ page }) => {
 
 test('recovery needs the board revision confirmed', async ({ page }) => {
   await open(page, '?sim&blank&bundle=test-bundle-B/');
+  await tab(page, 'Recovery');
   await expect(page.locator('#r-rev-text')).toContainText('revision B');
   await page.getByRole('button', { name: 'Choose the serial port' }).click();
   await expect(page.getByRole('button', { name: 'Recover the board' })).toBeDisabled();
@@ -169,6 +177,7 @@ test('recovery needs the board revision confirmed', async ({ page }) => {
 test('image update: write, verify, then load with the host off', async ({ page }) => {
   await open(page);
   await connect(page);
+  await tab(page, 'ROM images');
   // A file that does not fit the part is refused on the spot.
   await page.locator('#slot-3-kind').selectOption('file');
   await page.locator('#slot-3-file').setInputFiles({ name: 'big.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(600) });
@@ -201,24 +210,23 @@ test('image update: write, verify, then load with the host off', async ({ page }
 test('firmware and fabric update through DFU mode', async ({ page }) => {
   await open(page);
   await connect(page);
-  await expect(page.locator('#u-fw')).toBeChecked();
-  await expect(page.locator('#u-fabric')).toBeChecked();
+  await tab(page, 'Firmware');
   await page.getByRole('button', { name: 'Update' }).click();
   await expect(page.locator('#log')).toContainText('Waiting for the board to come back in its update mode');
   await expect(page.locator('#log')).toContainText('Done: the board runs firmware 0.2.0.', { timeout: 45000 });
   await expect(page.locator('#log')).toContainText('Fabric for 512x8 written, checked and committed.');
   await expect(page.locator('#d-fw')).toHaveText('0.2.0');
   await expect(page.locator('#d-mode')).toContainText('serving the socket');
-  await expect(page.locator('#u-fw-what')).toHaveText('(up to date: 0.2.0)');
+  await expect(page.locator('#u-status')).toContainText('Up to date: 0.2.0');
   await expect(page.locator('#sim-status')).toContainText('the socket serves 0x');
 });
 
 test('a power cut mid-update, then recovery', async ({ page }) => {
   await open(page);
   await connect(page);
-  await page.locator('#u-fabric').uncheck();
-  // In the firmware's erase and write: well after the reboot into DFU.
-  await page.locator('#sim-ops').fill('400');
+  await tab(page, 'Firmware');
+  // In the firmware's erase and write, after the fabric's.
+  await page.locator('#sim-ops').fill('6000');
   await page.getByRole('button', { name: 'Arm' }).click();
   await page.getByRole('button', { name: 'Update' }).click();
   await expect(page.locator('#error')).toContainText('The board went away', { timeout: 45000 });
@@ -230,7 +238,6 @@ test('a power cut mid-update, then recovery', async ({ page }) => {
   // The old firmware's commit word went first: the board is in DFU mode.
   await expect(page.locator('#d-mode')).toContainText('Update mode');
   await expect(row(page, 0)).toContainText('factory-0.bin');
-  await page.locator('#u-fabric').uncheck();
   await page.getByRole('button', { name: 'Update' }).click();
   await expect(page.locator('#log')).toContainText('Done: the board runs firmware 0.2.0.', { timeout: 45000 });
   await expect(page.locator('#d-fw')).toHaveText('0.2.0');
@@ -239,6 +246,7 @@ test('a power cut mid-update, then recovery', async ({ page }) => {
 test('an update for another board revision is refused', async ({ page }) => {
   await open(page, '?sim&bundle=test-bundle-B/');
   await connect(page);
+  await tab(page, 'Firmware');
   await expect(page.locator('#refuse')).toContainText('this update is for board revision B, and the board is revision A');
   await expect(page.locator('#update-form')).toHaveAttribute('disabled', '');
   await expect(page.getByRole('button', { name: 'Update' })).toBeDisabled();
@@ -260,8 +268,8 @@ test('a browser without WebUSB or Web Serial is told so', async ({ page }) => {
 test('the image table part stands in for a missing fabric manifest', async ({ page }) => {
   await open(page);
   await connect(page);
-  // A fabric update cut just after it erased the manifest.
-  await page.locator('#u-fw').uncheck();
+  await tab(page, 'Firmware');
+  // An update cut just after it erased the fabric's manifest.
   await page.locator('#sim-ops').fill('2');
   await page.getByRole('button', { name: 'Arm' }).click();
   await page.getByRole('button', { name: 'Update' }).click();
@@ -270,13 +278,11 @@ test('the image table part stands in for a missing fabric manifest', async ({ pa
   await connect(page);
   // No committed manifest: the DFU stage stays in update mode.
   await expect(page.locator('#d-mode')).toContainText('Update mode');
-  await expect(page.locator('#d-fabric')).toHaveText('no manifest');
-  await expect(page.locator('#d-part')).toHaveText('512x8 (from its image table: it has no fabric manifest)');
+  await expect(page.locator('#d-fw')).toContainText('incomplete, update the firmware');
+  await expect(page.locator('#d-part')).toHaveText('512x8 (from its image table)');
   // Not asked: the images and the fabric go by the table's part.
   await expect(page.locator('#img-part')).toHaveCount(0);
-  await expect(page.locator('#u-part-row')).toBeHidden();
-  await expect(page.locator('#u-fabric')).toBeChecked();
-  await page.locator('#u-fw').uncheck();
+  await expect(page.locator('#u-part')).toHaveValue('512x8');
   await page.getByRole('button', { name: 'Update' }).click();
   await expect(page.locator('#log')).toContainText('Fabric for 512x8 written, checked and committed.', { timeout: 45000 });
   await expect(page.locator('#d-part')).toHaveText('512x8');
@@ -285,7 +291,7 @@ test('the image table part stands in for a missing fabric manifest', async ({ pa
 test('a power cut in the fabric update leaves the board in update mode, on USB', async ({ page }) => {
   await open(page);
   await connect(page);
-  await page.locator('#u-fw').uncheck();
+  await tab(page, 'Firmware');
   // Into the bitstream's writes, the manifest long erased.
   await page.locator('#sim-ops').fill('300');
   await page.getByRole('button', { name: 'Arm' }).click();
@@ -296,16 +302,16 @@ test('a power cut in the fabric update leaves the board in update mode, on USB',
   await connect(page);
   await expect(page.locator('#d-mode')).toContainText('Update mode');
   await expect(page.locator('#d-fw')).toContainText('0.1.0');
-  await page.locator('#u-fw').uncheck();
   await page.getByRole('button', { name: 'Update' }).click();
-  await expect(page.locator('#log')).toContainText('Done: the board runs firmware 0.1.0.', { timeout: 45000 });
+  await expect(page.locator('#log')).toContainText('Done: the board runs firmware 0.2.0.', { timeout: 45000 });
   await expect(page.locator('#d-mode')).toContainText('serving the socket');
-  await expect(page.locator('#d-fabric')).toContainText('512x8, interface 1');
+  await expect(page.locator('#d-fw')).toHaveAttribute('title', /512x8, interface 1/);
 });
 
 test('a table write cut short is reported from INFO', async ({ page }) => {
   await open(page);
   await connect(page);
+  await tab(page, 'ROM images');
   await page.locator('#slot-0-kind').selectOption('file');
   await page.locator('#slot-0-file').setInputFiles({ name: 'game.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(512, 0x11) });
   await expect(page.locator('#slot-0-note')).toContainText('512 words');
@@ -328,8 +334,8 @@ test('the published bundle updates a board', async ({ page, request }) => {
   test.skip(!manifest.firmware, 'make web was run without make fw-build: no firmware in the bundle');
   await open(page, `?sim&version=0.0.1&rev=${manifest.board_rev}&bundle=bundle/`);
   await connect(page);
-  await expect(page.locator('#u-fw-what')).toHaveText(`(0.0.1 → ${manifest.firmware.version})`);
-  await expect(page.locator('#u-fabric')).toBeChecked({ checked: manifest.fabrics.some((f) => f.part === '512x8') });
+  await tab(page, 'Firmware');
+  await expect(page.locator('#u-status')).toContainText(`Update writes ${manifest.firmware.version}`);
   await page.getByRole('button', { name: 'Update' }).click();
   await expect(page.locator('#log')).toContainText(`Done: the board runs firmware ${manifest.firmware.version}.`, { timeout: 45000 });
 });
@@ -342,6 +348,7 @@ test('the published bundle recovers a blank board', async ({ page, request }) =>
   test.skip(!manifest.recovery, 'make web was run without make fw-build: no recovery set in the bundle');
   await open(page, `?sim&blank&rev=${manifest.board_rev}&bundle=bundle/`);
   await intoBootLoader(page);
+  await tab(page, 'Recovery');
   if (manifest.fabrics.some((f) => f.part === '512x8')) await page.locator('#r-part').selectOption('512x8');
   else await expect(page.locator('#r-part-row')).toBeHidden();
   await page.getByLabel(new RegExp(`The board is revision ${manifest.board_rev}`)).check();
@@ -362,6 +369,7 @@ test('the published bundle recovers a blank board', async ({ page, request }) =>
 test('fits a phone width', async ({ page }) => {
   await open(page);
   await connect(page);
+  await tab(page, 'ROM images');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   await expect(page.getByRole('button', { name: 'Write and verify' })).toBeVisible();
@@ -376,4 +384,73 @@ test('forget the board drops its permission', async ({ page }) => {
   await page.getByRole('button', { name: 'Forget the board' }).click();
   await expect(page.locator('#log')).toContainText('The page remembered no board.');
   await connect(page);
+});
+
+test('fits an 800 x 600 screen, the log in view', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 600 });
+  await open(page, '?bundle=test-bundle-A/');
+  const fits = () => page.evaluate(() => {
+    const d = document.documentElement;
+    return { x: d.scrollWidth - innerWidth, y: d.scrollHeight - innerHeight };
+  });
+  for (const name of ['Board', 'ROM images', 'Firmware', 'Recovery']) {
+    await tab(page, name);
+    expect(await fits(), name).toEqual({ x: 0, y: 0 });
+    // Nothing on the page scrolls: each panel fits in its own area.
+    const main = await page.locator('main').evaluate((m) => m.scrollHeight - m.clientHeight);
+    expect(main, name).toBeLessThanOrEqual(0);
+    await expect(page.locator('#log')).toBeInViewport();
+  }
+});
+
+test('the connected board and its images fit 800 x 600', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 600 });
+  await open(page);
+  await connect(page);
+  // As with a real board: the simulator's own controls are not part of it.
+  await page.addStyleTag({ content: '#sim-panel { display: none !important; }' });
+  await tab(page, 'ROM images');
+  await page.locator('#slot-0-kind').selectOption('file');
+  await page.locator('#slot-0-file').setInputFiles({ name: 'game.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(300) });
+  for (const name of ['Board', 'ROM images', 'Firmware', 'Recovery']) {
+    await tab(page, name);
+    const main = await page.locator('main').evaluate((m) => m.scrollHeight - m.clientHeight);
+    expect(main, name).toBeLessThanOrEqual(0);
+  }
+  await tab(page, 'ROM images');
+  await expect(page.getByRole('button', { name: 'Write and verify' })).toBeInViewport();
+});
+
+test('writing to the log scrolls only the log', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 600 });
+  await open(page);
+  await connect(page);
+  for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Power off' }).click();
+  const top = await page.locator('main').evaluate((m) => m.scrollTop);
+  expect(top).toBe(0);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await expect(page.locator('#log li').last()).toBeInViewport();
+});
+
+test('the firmware tab turns a 512x8 into a 256x8 and back', async ({ page }) => {
+  await open(page);
+  await connect(page);
+  await tab(page, 'Firmware');
+  await expect(page.locator('#bundle-info')).not.toContainText('256x8');
+  await expect(page.locator('#u-part')).toHaveValue('512x8');
+  await page.locator('#u-part').selectOption('256x8');
+  await expect(page.locator('#u-status')).toContainText('Update makes the board a 256x8');
+  await page.getByRole('button', { name: 'Update' }).click();
+  await expect(page.locator('#log')).toContainText('Fabric for 256x8 written, checked and committed.', { timeout: 45000 });
+  await expect(page.locator('#log')).toContainText('Done: the board runs firmware 0.2.0.', { timeout: 45000 });
+  await expect(page.locator('#d-part')).toHaveText('256x8');
+  // The 512x8 images are not served as a 256x8's.
+  await expect(page.locator('#sim-status')).toContainText('the socket is off');
+  await expect(page.locator('#images-intro')).toContainText('Part 256x8: 256 words of 8 bits');
+  await expect(page.locator('#u-part')).toHaveValue('256x8');
+  await page.locator('#u-part').selectOption('512x8');
+  await page.getByRole('button', { name: 'Update' }).click();
+  await expect(page.locator('#log')).toContainText('Fabric for 512x8 written, checked and committed.', { timeout: 45000 });
+  await expect(page.locator('#d-part')).toHaveText('512x8');
+  await expect(page.locator('#sim-status')).toContainText('the socket serves 0x');
 });

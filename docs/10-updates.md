@@ -386,7 +386,12 @@ browser is told so. As built:
 * **The part** is the fabric manifest's; when there is none (an
   interrupted fabric update erases it first) it is the image table's, which
   records the part's `tools/partdb.yaml` key, if it is a known part; only
-  when both are missing does the page ask.
+  when both are missing does the page ask. The firmware tab's Part list,
+  set to the board's part, turns the board into another part the bundle
+  has a fabric for; the application then refuses the old image table,
+  whose depth is not the new fabric's, until new images are written.
+* **The bundle's parts** are the ones the board's copper serves
+  (`tools/boardmap.yaml`'s `supports`), so the page offers nothing else.
 * **Simulated board** (`?sim`): `fastprom-core`'s update core over a NOR
   flash model, compiled to WebAssembly, behind a fake WebUSB, with a panel
   to set the switch, cut the power at a chosen flash operation and power
