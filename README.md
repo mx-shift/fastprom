@@ -3,16 +3,10 @@
 <img src="docs/images/fastprom-rev-a.jpg" alt="A rev A FastPROM: the upper board, with its USB-C socket and image-select switch, stacked on the lower board's DIP-20 pins" width="510">
 
 A drop-in replacement for 20-pin bipolar PROMs (82S147, 63S481, 82S135,
-63S281 and their kin), in the spirit of [One ROM](https://onerom.org/) but
-aimed at the parts One ROM does not chase: 45-75 ns access times.
-
-A software ROM - watch the address pins, look up a table, drive the data
-pins - answers in 70-150 ns at best. Bipolar PROMs sit in palette lookups,
-address decoders and microcode sequencers that need an answer in 30-60 ns,
-and their enable path is faster still (tEA 20-30 ns), which designs of the
-period relied on. FastPROM puts the read path in the FPGA fabric of an AGM
-AG32, a RISC-V microcontroller with an AGRV2K fabric on the same die. The
-processor loads the contents at boot and is then out of the path.
+63S281 and their kin), as fast as they are: 45-75 ns. Where
+[One ROM](https://onerom.org/) answers in software, FastPROM answers from
+the FPGA fabric of an AGM AG32. ROM images load over USB from a web page,
+and a switch picks one of four.
 
 ## Releases
 
