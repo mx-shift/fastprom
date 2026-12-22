@@ -176,7 +176,8 @@ the wrong pins. Each board also carries its name (`FastPROM rev A UPPER` /
 `LOWER`) and `© 2026 mxshift`; the upper board's name is on top as well,
 the only face that shows with the module seated. The upper board's top
 also labels the image-select switch SW1 `IMG` (the switch prints its own `ON` and its
-numbers: switch 1 is image bit 0, switch 2 bit 1), and labels the
+numbers; read in that order, switch 1 first, they are the image number in
+binary), and labels the
 programming connector J3 `PROG` (its pin 1, marked by its triangle, is
 the left pad on top, at the board's end; pinout in
 `06-build-and-flash.md`).

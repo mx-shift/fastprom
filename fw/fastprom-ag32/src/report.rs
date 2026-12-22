@@ -107,7 +107,7 @@ pub fn banner(
     match (samples.first(), select::decide(samples)) {
         (Some(s), Ok(bank)) => say!(
             c,
-            "SW1: A (RX, PIN_21) {}, B (TX, PIN_20) {}: image {}\n",
+            "SW1: 1 (RX, PIN_21) {}, 2 (TX, PIN_20) {}: image {}\n",
             closed(s.rx),
             closed(s.tx),
             bank

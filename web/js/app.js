@@ -112,9 +112,9 @@ function progress(step, done, total) {
   $('progress').value = done;
 }
 
-/** The switch's two bits, numbered as printed on it: 1 is bit 0, 2 is bit 1; on is 1. */
+/** The switch read as a binary number in its printed order: 1 is bit 1, 2 is bit 0; on is 1. */
 function switchText(n) {
-  return `switch 1 ${n & 1 ? 'on' : 'off'}, 2 ${n & 2 ? 'on' : 'off'}`;
+  return `switch 1 ${n & 2 ? 'on' : 'off'}, 2 ${n & 1 ? 'on' : 'off'}`;
 }
 
 // ---- running things ---------------------------------------------------------

@@ -94,7 +94,7 @@ page is stale.
     with DIP numbering that puts ON toward pins 3-4 (the board's silkscreen
     labels the switch `IMG` and leaves `ON` and the numbers to the part).
     The switch's orientation in the CPL still decides which way is ON and
-    which is switch 1 (image bit 0) and switch 2 (bit 1): check its pin 1
+    which is switch 1 (image bit 1) and switch 2 (bit 0): check its pin 1
     in JLC's assembly preview.
   * **X1**, YXC OT201612MJBA4SL (YSO110TR series, 2.0 x 1.6 mm, LCSC
     C669076): pins 1 tri-state (OE), 2 GND, 3 OUT, 4 VDD, matching the

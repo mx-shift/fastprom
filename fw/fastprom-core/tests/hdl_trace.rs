@@ -62,8 +62,8 @@ fn emit(name: &str, aw: u32, dw: u32, bank: u8) {
     let mut fab = MockFabric::new(aw, dw).pipelined();
     fab.ready = true; // as after a warm reset: the trace must clear it first
     let samples = [SwitchSample {
-        rx: bank & 1 != 0,
-        tx: bank & 2 != 0,
+        tx: bank & 1 != 0,
+        rx: bank & 2 != 0,
     }; 16];
     boot(Released::claim(&mut fab).expect("claim"), &table, &samples).expect("boot");
     let image = fab.contents();

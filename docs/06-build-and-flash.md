@@ -353,14 +353,14 @@ and nothing of AGM's is used.
 **The UART pins double as image select.** `SW1` reaches TX and RX through
 10k (R24, R25), and 100k pull-downs (R17, R18) hold them low when the
 switch is open. Firmware reads the two pins as a bank number at power-up,
-before it enables the UART: switch 1 (pins 1-4) sets bit 0, on RX; switch 2
-(pins 2-3) sets bit 1, on TX. On is 1, so the image number is the switch's
-own printed numbers read as bits: switch 1 alone is image 1, switch 2 alone
-image 2, both image 3. The values are chosen so an attached
+before it enables the UART: switch 1 (pins 1-4) sets bit 1, on RX; switch 2
+(pins 2-3) sets bit 0, on TX. On is 1, so the switch reads as the image
+number in binary, switch 1 first as printed: switch 2 alone is image 1,
+switch 1 alone image 2, both image 3. The values are chosen so an attached
 adapter still works with the switch in either position - the adapter's drive
 wins over the 10k. The firmware is in "Firmware" below. An attached
 adapter's TX idles high and holds RX at 1, so with one connected the
-switch reads as switch 1 on.
+switch reads as switch 1 on (image 2).
 
 There is **no factory USB bootloader**. The firmware has its own DFU stage
 and update core over its own USB device stack (`10-updates.md`,
@@ -523,7 +523,7 @@ UART0 TX at 115200 8N1 on J3 pin 6, after the switch has been read:
 
 ```
 FastPROM firmware 0.1.0, AG32VF303 BRAM mode
-SW1: A (RX, PIN_21) open, B (TX, PIN_20) closed: image 1
+SW1: 1 (RX, PIN_21) open, 2 (TX, PIN_20) closed: image 1
 clock: 100 MHz from the PLL (12 MHz oscillator, HSE bypass)
 fabric: FastPROM logic, 512-word block RAM, outputs released
 OK: serving image 1 'b.bin' (2 of 2, 512x8, part 512x8), crc32 0x1321d8fa at 0x8002e000, READY set

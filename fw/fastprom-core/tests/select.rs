@@ -5,12 +5,12 @@ use fastprom_core::{Bank, SelectError, SwitchSample};
 
 #[test]
 fn bit_assignment_matches_the_board() {
-    // docs/06-build-and-flash.md: switch 1 on RX is bit 0, switch 2 on TX
-    // is bit 1, closed (high) is 1.
+    // docs/06-build-and-flash.md: switch 1 on RX is bit 1, switch 2 on TX
+    // is bit 0, closed (high) is 1.
     let cases = [
         (false, false, 0),
-        (false, true, 1),
-        (true, false, 2),
+        (true, false, 1),
+        (false, true, 2),
         (true, true, 3),
     ];
     for (tx, rx, bank) in cases {
@@ -27,8 +27,8 @@ fn steady_samples_decide() {
     for n in 0..4 {
         let bank = Bank::new(n).expect("bank");
         let s = SwitchSample {
-            rx: n & 1 != 0,
-            tx: n & 2 != 0,
+            tx: n & 1 != 0,
+            rx: n & 2 != 0,
         };
         assert_eq!(decide(&[s; SAMPLES]), Ok(bank));
         assert_eq!(decide(&[s]), Ok(bank));
@@ -40,7 +40,7 @@ fn any_disagreeing_sample_refuses() {
     let open = SwitchSample::default();
     for at in 1..SAMPLES {
         let mut samples = [open; SAMPLES];
-        samples[at].rx = true;
+        samples[at].tx = true;
         assert_eq!(
             decide(&samples),
             Err(SelectError::Unstable {

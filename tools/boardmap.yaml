@@ -135,8 +135,8 @@ boards:
       PIN_25: JTCK, fabric configuration, left on its internal pull-down
       PIN_22: USBDM, hard USB PHY, not fabric-routable
       PIN_23: USBDP, hard USB PHY, not fabric-routable
-      PIN_20: UART0_TX, mask-ROM loader; image-select bit 1 (switch 2) otherwise
-      PIN_21: UART0_RX, mask-ROM loader; image-select bit 0 (switch 1) otherwise
+      PIN_20: UART0_TX, mask-ROM loader; image-select bit 0 (switch 2) otherwise
+      PIN_21: UART0_RX, mask-ROM loader; image-select bit 1 (switch 1) otherwise
       PIN_4:  NRST, dedicated pin
       PIN_30: BOOT0, dedicated pin
       PIN_2:  OSC_IN, 12 MHz oscillator (HSE bypass) for the USB clock

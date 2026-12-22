@@ -608,9 +608,9 @@ it.
 ### Image select on the UART pins
 
 Two image bits are read through the DIP switch on UART0 RX/TX: switch 1
-(pins 1-4, on RX) is bit 0 and switch 2 (pins 2-3, on TX) bit 1, so the
-numbers printed on the switch name the bits and switch 1 alone selects
-image 1. The pins are ordinary fabric I/O unless BOOT0 selects the
+(pins 1-4, on RX) is bit 1 and switch 2 (pins 2-3, on TX) bit 0, so the
+switch reads as the image number in binary in its printed order, switch 1
+first, and switch 2 alone selects image 1. The pins are ordinary fabric I/O unless BOOT0 selects the
 loader:
 - each pin has a 100 kΩ pull-down, so a bit reads 0;
 - a closed switch adds 10 kΩ to 3V3: 3.3 × 100 / 110 = 3.0 V, so a bit
@@ -1300,7 +1300,7 @@ The pins are sampled 16 times over about a millisecond, after a 1 ms
 settle. Any disagreement is an error (code 11), and the socket is not
 served. A switch caught moving, or something else driving a pin, is a
 reason to stay off the bus, not to guess. With a USB-UART adapter on J3,
-its TX idles high and holds RX at 1, so it reads as switch 1 on (image 1).
+its TX idles high and holds RX at 1, so it reads as switch 1 on (image 2).
 
 ### HSE bypass, and bounded waits
 
@@ -2145,8 +2145,8 @@ so it also carries:
   stacked, so it needs no `UPPER`. The underside keeps the full name;
 - `IMG` below the image-select switch SW1's pins 3-4, naming what the
   switch does. The part itself prints `ON` and the switch numbers 1 and
-  2, and the firmware reads switch 1 as image bit 0 and switch 2 as bit
-  1, so the board doesn't repeat them;
+  2, and the firmware reads them in that order as the image number in
+  binary, so the board doesn't repeat them;
 - `PROG` between J3 and SW1. The pinout is the clip's
   (docs/06-build-and-flash.md); the pads carry no names;
 - each test pad's rail, `5VU` and `3V3M`. The lower board's pad is

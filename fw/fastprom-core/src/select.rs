@@ -3,9 +3,9 @@
 //! SW1 reaches UART0 TX (PIN_20) and RX (PIN_21) through 10 k to 3V3; a
 //! 100 k pull-down on each holds it low when open
 //! (`DESIGN_NOTES.md`, "Image select on the UART pins"). Closed is 1.
-//! Switch 1 (pins 1-4) on RX is bit 0, switch 2 (pins 2-3) on TX is bit 1,
-//! so the numbers printed on the switch name the bits
-//! (`docs/06-build-and-flash.md`, "Programming").
+//! Switch 1 (pins 1-4) on RX is bit 1, switch 2 (pins 2-3) on TX is bit 0,
+//! so the switch reads as a binary number in the order it is printed,
+//! switch 1 first (`docs/06-build-and-flash.md`, "Programming").
 //!
 //! The firmware samples both pins several times before UART0 takes them
 //! and serves an image only if every sample agrees: a switch caught moving,
@@ -21,16 +21,16 @@ pub const SAMPLES: usize = 16;
 /// The two switch pins at one instant; `true` is high, switch closed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct SwitchSample {
-    /// UART0 TX, PIN_20: switch 2, bit 1.
+    /// UART0 TX, PIN_20: switch 2, bit 0.
     pub tx: bool,
-    /// UART0 RX, PIN_21: switch 1, bit 0.
+    /// UART0 RX, PIN_21: switch 1, bit 1.
     pub rx: bool,
 }
 
 impl SwitchSample {
     /// The bank these two levels name.
     pub const fn bank(self) -> Bank {
-        Bank::from_bits(self.tx, self.rx)
+        Bank::from_bits(self.rx, self.tx)
     }
 }
 

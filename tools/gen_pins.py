@@ -270,8 +270,8 @@ def main():
         # boot banner. Without this the gpio inputs are tied to 0 and every
         # boot reads bank 0. See fw/fastprom-ag32/src/pins.rs.
         ve.append("")
-        ve.append("GPIO7_6      PIN_20   # UART0 TXD; image-select bit 1 (SW1 switch 2)")
-        ve.append("GPIO6_1      PIN_21   # UART0 RXD; image-select bit 0 (SW1 switch 1)")
+        ve.append("GPIO7_6      PIN_20   # UART0 TXD; image-select bit 0 (SW1 switch 2)")
+        ve.append("GPIO6_1      PIN_21   # UART0 RXD; image-select bit 1 (SW1 switch 1)")
     elif bank_select:
         ve.append(f"# image select: {bank_select} (read by firmware, not a fabric pad)")
 

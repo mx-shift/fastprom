@@ -33,8 +33,8 @@ fn bank(n: u8) -> Bank {
 
 fn select(n: u8) -> [SwitchSample; 16] {
     [SwitchSample {
-        rx: n & 1 != 0,
-        tx: n & 2 != 0,
+        tx: n & 1 != 0,
+        rx: n & 2 != 0,
     }; 16]
 }
 
