@@ -158,17 +158,17 @@ from: without a committed manifest it stays in DFU mode).
 {
   "format": 1,
   "board_rev": "A",
-  "firmware": { "file": "fastprom-fw-0.1.0.bin", "version": "0.1.0", "board_rev": "A",
+  "firmware": { "file": "fastprom-fw-1.0.0.bin", "version": "1.0.0", "board_rev": "A",
                 "fabric_id": 1, "size": 34308, "crc32": "0x44670cac",
                 "image_len": 34052, "image_crc32": "0xeb63167b" },
   "fabrics": [ { "part": "512x8", "file": "fabric-512x8.bin",
                  "manifest": "fabric-512x8.manifest.bin", "board_rev": "A",
                  "fabric_id": 1, "size": 99944, "crc32": "0x..." } ],
   "recovery": {
-    "loader": { "file": "fastprom-recovery-0.1.0.bin", "size": 4372, "crc32": "0x...",
-                "version": "0.1.0", "board_rev": "A" },
-    "dfu": { "file": "fastprom-dfu-0.1.0.bin", "size": 20332, "crc32": "0x...",
-             "version": "0.1.0", "board_rev": "A" },
+    "loader": { "file": "fastprom-recovery-1.0.0.bin", "size": 4372, "crc32": "0x...",
+                "version": "1.0.0", "board_rev": "A" },
+    "dfu": { "file": "fastprom-dfu-1.0.0.bin", "size": 20332, "crc32": "0x...",
+             "version": "1.0.0", "board_rev": "A" },
     "option_bytes": { "file": "option-bytes.bin", "size": 128, "crc32": "0x2d97ce22" } },
   "notes": [ "The DFU stage is not updated over USB: only by UART recovery (J3)." ]
 }

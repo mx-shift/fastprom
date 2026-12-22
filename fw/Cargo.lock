@@ -28,7 +28,7 @@ checksum = "361a90feb7004eca4019fb28352a9465666b24f840f5c3cddf0ff13920590b89"
 
 [[package]]
 name = "fastprom-ag32"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fastprom-core",
  "fastprom-hal",
@@ -40,14 +40,14 @@ dependencies = [
 
 [[package]]
 name = "fastprom-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
 name = "fastprom-dfu"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fastprom-core",
  "fastprom-hal",
@@ -58,7 +58,7 @@ dependencies = [
 
 [[package]]
 name = "fastprom-hal"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fastprom-core",
  "fastprom-usb",
@@ -68,7 +68,7 @@ dependencies = [
 
 [[package]]
 name = "fastprom-host"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fastprom-core",
  "fastprom-usb",
@@ -78,7 +78,7 @@ dependencies = [
 
 [[package]]
 name = "fastprom-recovery"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fastprom-core",
  "fastprom-hal",
@@ -88,14 +88,14 @@ dependencies = [
 
 [[package]]
 name = "fastprom-usb"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fastprom-core",
 ]
 
 [[package]]
 name = "fastprom-web"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fastprom-core",
  "fastprom-host",

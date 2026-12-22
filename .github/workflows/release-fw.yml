@@ -1,5 +1,5 @@
 # Firmware release: push a tag fw-v<VERSION> (VERSION as in fw/Cargo.toml's
-# workspace version, e.g. fw-v0.1.0) to publish the AG32 firmware's ELF and
+# workspace version, e.g. fw-v1.0.0) to publish the AG32 firmware's ELF and
 # raw binary. scripts/release_fw.sh does the work and refuses a tag that
 # disagrees with the crate version, or failing host tests or lints. Boards
 # are released apart: release-hw.yml.

@@ -4,9 +4,9 @@
 # so after release-fw.yml has published fw-v<VERSION>, run this on a machine
 # with the SDK, at that tag:
 #
-#   git checkout fw-v0.1.0
-#   scripts/release_fabric.sh fw-v0.1.0            # build and check
-#   scripts/release_fabric.sh fw-v0.1.0 --upload   # ... and upload (gh)
+#   git checkout fw-v1.0.0
+#   scripts/release_fabric.sh fw-v1.0.0            # build and check
+#   scripts/release_fabric.sh fw-v1.0.0 --upload   # ... and upload (gh)
 #
 # It downloads the release's firmware, DFU stage and recovery loader and
 # checks them against its SHA256SUMS, so the bundle carries exactly what was

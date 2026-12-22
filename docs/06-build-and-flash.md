@@ -522,7 +522,7 @@ fabric configures at power-on only. **Neither has been run on hardware.**
 UART0 TX at 115200 8N1 on J3 pin 6, after the switch has been read:
 
 ```
-FastPROM firmware 0.1.0, AG32VF303 BRAM mode
+FastPROM firmware 1.0.0, AG32VF303 BRAM mode
 SW1: 1 (RX, PIN_21) open, 2 (TX, PIN_20) closed: image 1
 clock: 100 MHz from the PLL (12 MHz oscillator, HSE bypass)
 fabric: FastPROM logic, 512-word block RAM, outputs released
@@ -616,7 +616,7 @@ GitHub Actions; each workflow runs a script that also runs locally.
 | Release | Tag | Version from | Script | Publishes |
 |---|---|---|---|---|
 | Hardware | `hw-rev-<REV>`, e.g. `hw-rev-A` | `hw/REVISION` | `scripts/release_hw.sh` | schematic and board PDFs for each stack board; `fastprom-hw-rev-<REV>.zip` with the KiCad projects (built from the sources), BOMs, and the JLCPCB gerbers, BOM and CPL for each board and the panel |
-| Firmware | `fw-v<VERSION>`, e.g. `fw-v0.1.0` | `fw/Cargo.toml` (`[workspace.package] version`) | `scripts/release_fw.sh` | the application `fastprom-fw-<VERSION>.{elf,bin}` (stamped header included, for `0x80008000`), the DFU stage `-dfu.{elf,bin}` (for `0x80000000`), the recovery loader `-recovery.{elf,bin}`, the layout report, and the update page `fastprom-web-<VERSION>.zip` |
+| Firmware | `fw-v<VERSION>`, e.g. `fw-v1.0.0` | `fw/Cargo.toml` (`[workspace.package] version`) | `scripts/release_fw.sh` | the application `fastprom-fw-<VERSION>.{elf,bin}` (stamped header included, for `0x80008000`), the DFU stage `-dfu.{elf,bin}` (for `0x80000000`), the recovery loader `-recovery.{elf,bin}`, the layout report, and the update page `fastprom-web-<VERSION>.zip` |
 
 `hw/REVISION` is the board revision's one source: `tools/gen_wired.py`
 writes it into the schematics' title blocks and `tools/gen_layout.py` into
@@ -659,9 +659,9 @@ only as far as its update mode. Once `release-fw.yml` has published
 `fw-v<VERSION>`, on a machine with the SDK:
 
 ```
-git checkout fw-v0.1.0
-scripts/release_fabric.sh fw-v0.1.0            # build and check
-scripts/release_fabric.sh fw-v0.1.0 --upload   # ... and add to the release
+git checkout fw-v1.0.0
+scripts/release_fabric.sh fw-v1.0.0            # build and check
+scripts/release_fabric.sh fw-v1.0.0 --upload   # ... and add to the release
 ```
 
 It downloads the release's firmware, DFU stage and recovery loader and
