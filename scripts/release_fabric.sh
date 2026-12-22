@@ -73,8 +73,8 @@ mkdir -p build/fw
 cp "$DL/$NAME.bin" build/fw/fastprom-ag32.bin
 cp "$DL/$NAME-dfu.bin" build/fw/fastprom-dfu.bin
 cp "$DL/$NAME-recovery.bin" build/fw/fastprom-recovery.bin
-make -s web WEB_FABRICS="$AG32" > /dev/null
-make -s web-test
+# web-test rebuilds the page first, so it needs the fabrics too.
+make -s web-test WEB_FABRICS="$AG32"
 python3 - "$PARTS" build/web/bundle <<'EOF'
 import json, os, sys
 parts, bundle = sys.argv[1].split(), sys.argv[2]
