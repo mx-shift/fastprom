@@ -2,11 +2,10 @@
 
 <img src="docs/images/fastprom-rev-a.jpg" alt="A rev A FastPROM: the upper board, with its USB-C socket and image-select switch, stacked on the lower board's DIP-20 pins" width="510">
 
-A drop-in replacement for 20-pin bipolar PROMs (82S147, 63S481, 82S135,
-63S281 and their kin), as fast as they are: 45-75 ns. Where
-[One ROM](https://onerom.org/) answers in software, FastPROM answers from
-the FPGA fabric of an AGM AG32. ROM images load over USB from a web page,
-and a switch picks one of four.
+A replacement for 20-pin bipolar PROMs (82S147, 63S481, 82S135, 63S281 and
+similar) with 45-75 ns access times. The read path runs in the FPGA fabric
+of an AGM AG32. Images are loaded over USB from a web page, and a switch
+selects one of four.
 
 ## Releases
 
