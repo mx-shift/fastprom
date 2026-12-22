@@ -380,7 +380,9 @@ browser is told so. As built:
   each read back and `COMMIT`ted, and `REBOOT` back. A board found in DFU
   mode (after a cut) is updated without the first reboot.
 * **Recovery**: Web Serial to a 3.3 V USB-UART adapter on J3, as below:
-  wiring instructions with J3's pads, the part to provision (or none),
+  wiring instructions with J3's pads, the part to provision (by default
+  none: the update mode only, and the firmware then over USB, which is
+  much faster),
   the board revision confirmed by the user, the port, progress, and what
   to do next.
 * **The part** is the fabric manifest's; when there is none (an

@@ -48,6 +48,10 @@ test('connect shows the board', async ({ page }) => {
   await expect(page.locator('#u-status')).toContainText('Update writes 0.2.0');
   // Recovery is offered, with the J3 wiring.
   await expect(page.locator('#j3')).toContainText('the adapter\'s RX');
+  await expect(page.locator('#r-plan')).toContainText('no firmware and no fabric');
+  await expect(page.locator('#r-plan')).toContainText('on the Firmware tab choose its part and press Update');
+  await tab(page, 'Recovery');
+  await page.locator('#r-part').selectOption('512x8');
   await expect(page.locator('#r-plan')).toContainText('the fabric for part 512x8; the firmware 0.2.0');
   await expect(page.locator('#serial-unsupported')).toBeHidden();
 });
@@ -162,6 +166,26 @@ test('recovery refuses a chip that is not the AG32VF303', async ({ page }) => {
   await expect(page.locator('#error')).toContainText('Nothing was written.');
   await expect(page.locator('#r-done')).toBeHidden();
   await expect(page.locator('#sim-status')).toContainText('0 flash operations');
+});
+
+test('recovery by default writes the update mode only; the firmware then goes over USB', async ({ page }) => {
+  await open(page, '?sim&blank&bundle=test-bundle-A/');
+  await intoBootLoader(page);
+  await tab(page, 'Recovery');
+  await expect(page.locator('#r-part')).toHaveValue('');
+  await page.getByLabel(/The board is revision A/).check();
+  await page.getByRole('button', { name: 'Choose the serial port' }).click();
+  await page.getByRole('button', { name: 'Recover the board' }).click();
+  await expect(page.locator('#r-done')).toContainText('Recovered: option bytes, the DFU stage written and read back.', { timeout: 45000 });
+  await page.getByLabel('BOOT0 held at 3.3 V by the fixture').uncheck();
+  await page.getByRole('button', { name: 'Power off' }).click();
+  await page.getByRole('button', { name: 'Power on' }).click();
+  await connect(page);
+  await tab(page, 'Firmware');
+  await page.locator('#u-part').selectOption('512x8');
+  await page.locator('#update-btn').click();
+  await expect(page.locator('#u-status')).toContainText('Up to date: 0.2.0', { timeout: 60000 });
+  await expect(page.locator('#d-part')).toHaveText('512x8');
 });
 
 test('recovery needs the board revision confirmed', async ({ page }) => {

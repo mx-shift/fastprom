@@ -271,8 +271,8 @@ pub fn plan(b: &Bundle, part: Option<&str>) -> RecoveryPlan {
         }
         _ => {
             p.writes.push("no firmware and no fabric".into());
-            p.outcome = "The board starts in its update mode: connect it over USB and install \
-                         the firmware and fabric from an update that has the part's fabric."
+            p.outcome = "The board starts in its update mode: connect it over USB, then on the \
+                         Firmware tab choose its part and press Update."
                 .into();
         }
     }

@@ -571,9 +571,11 @@ function renderRecovery(busy) {
   const b = st.bundle;
   const sel = $('r-part');
   if (sel.options.length === 0) {
+    // The update mode alone is the default: the firmware then goes over USB,
+    // which is much faster than the UART.
     sel.replaceChildren(
+      el('option', { value: '', text: 'none: the update mode only, then update over USB' }),
       ...b.fabrics.map((f) => el('option', { value: f.part, text: partLabel(f.part) })),
-      el('option', { value: '', text: 'none: the update mode only, no firmware' }),
     );
   }
   $('r-part-row').hidden = b.fabrics.length === 0;
