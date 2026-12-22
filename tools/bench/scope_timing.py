@@ -9,6 +9,9 @@ level) to CH2 crossing it, interpolated between samples.
 
   address  A0 rising and falling to D0: tAA, both edges
   enable   /CE falling to D0 falling (D0 pulled up when let go): tCE
+  disable  /CE rising to D0 leaving its low by 0.5 V: tHZ, the datasheets'
+           way, with D0 held at about 2.5 V when let go (1 kOhm to 5 V and
+           1 kOhm to ground on DIP 6)
 
 The scope's settings are changed; nothing is saved or restored.
 """
@@ -88,15 +91,32 @@ def capture(sc):
     return waves
 
 
-def crossing(t, v, after, rising):
-    """The first time after `after` that v crosses LEVEL the given way."""
+def crossing(t, v, after, rising, level=LEVEL):
+    """The first time after `after` that v crosses `level` the given way."""
     for i in range(1, len(v)):
         if t[i] < after:
             continue
         a, b = v[i - 1], v[i]
-        if (rising and a < LEVEL <= b) or (not rising and a > LEVEL >= b):
-            return t[i - 1] + (LEVEL - a) / (b - a) * (t[i] - t[i - 1])
+        if (rising and a < level <= b) or (not rising and a > level >= b):
+            return t[i - 1] + (level - a) / (b - a) * (t[i] - t[i - 1])
     return None
+
+
+def released(sc, count):
+    """/CE rising to D0 0.5 V above the low it was driven to."""
+    setup(sc, "POS")
+    out = []
+    for _ in range(count):
+        w = capture(sc)
+        t, v = w[2]
+        t1 = crossing(*w[1], after=-20e-9, rising=True)
+        if t1 is None:
+            continue
+        low = statistics.mean(x for x, at in zip(v, t) if at < t1 - 5e-9)
+        t2 = crossing(t, v, after=t1, rising=True, level=low + 0.5)
+        if t2 is not None:
+            out.append((t2 - t1) * 1e9)
+    return out
 
 
 def measure(sc, edge_ch1, d0_rising, count):
@@ -123,7 +143,7 @@ def report(name, delays, count):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("mode", choices=["address", "enable"])
+    ap.add_argument("mode", choices=["address", "enable", "disable"])
     ap.add_argument("--host", default="192.168.88.68")
     ap.add_argument("--count", type=int, default=20)
     args = ap.parse_args()
@@ -133,8 +153,10 @@ def main():
         # Address 0 -> 1: D0 1 -> 0 in both bench images; 1 -> 0 the reverse.
         report("tAA, A0 rising, D0 falling", measure(sc, True, False, args.count), args.count)
         report("tAA, A0 falling, D0 rising", measure(sc, False, True, args.count), args.count)
-    else:
+    elif args.mode == "enable":
         report("tCE, /CE falling, D0 falling", measure(sc, False, False, args.count), args.count)
+    else:
+        report("tHZ, /CE rising, D0 low + 0.5 V", released(sc, args.count), args.count)
     sc.w(":RUN")
 
 
