@@ -69,6 +69,8 @@ const IDENTITY: Identity = Identity {
 
 #[riscv_rt::entry]
 fn main() -> ! {
+    // D5-D7 are on JTAG pins: the fabric only reaches them once released.
+    fastprom_hal::swj::release_data_pins();
     let mut fabric = Ag32Fabric::new();
     let claim = Released::claim(&mut fabric);
 

@@ -31,6 +31,9 @@ pub mod sys {
     pub const CLK_CNTL: Reg = unsafe { Reg::new(BASE + 0x0C) };
     /// MISC_CNTL: the HSI configuration (system.h SYS_SetHSIConfig writes
     /// it whole).
+    /// SWJ_CNTL: which JTAG pins the debug port gives up (system.h
+    /// SYS_DisableJTDI and the rest; a set bit releases the pin).
+    pub const SWJ_CNTL: Reg = unsafe { Reg::new(BASE + 0x14) };
     pub const MISC_CNTL: Reg = unsafe { Reg::new(BASE + 0x18) };
     pub const PBUS_DIVIDER: Reg = unsafe { Reg::new(BASE + 0x38) };
     pub const APB_CLKENABLE: Reg = unsafe { Reg::new(BASE + 0x60) };
@@ -38,6 +41,11 @@ pub mod sys {
     /// DEVICE_ID (0x100, SYS_GetDeviceID): 0x4020_0001 on the AG32VF303
     /// (AgRV_pio boards/agrv2k_303.json `device_id`).
     pub const DEVICE_ID: Reg = unsafe { Reg::new(BASE + 0x100) };
+
+    // SWJ_CNTL bits: system.h SYS_SWJ_JTDI, SYS_SWJ_JTDO, SYS_SWJ_NJTRST.
+    pub const SWJ_JTDI: u32 = 1 << 2;
+    pub const SWJ_JTDO: u32 = 1 << 3;
+    pub const SWJ_NJTRST: u32 = 1 << 4;
 
     // RST_CNTL bits: system.h SYS_RSTF_POR, SYS_RST_REMOVE, SYS_RST_SFT.
     /// Set by a power-on reset; sticky until RST_REMOVE.

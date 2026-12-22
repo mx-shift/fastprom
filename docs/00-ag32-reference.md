@@ -223,6 +223,17 @@ it. The board does not use this: its enable is on PIN_14,
 chosen for timing (it is next to the chip-enable input on the die), and an
 external pull-up holds it (see `02-electrical.md`).
 
+### JTDI, JTDO and JNTRST belong to the debug port until released
+
+PIN_26, PIN_27 and PIN_28 stay JTDI, JTDO and JNTRST after the fabric is
+configured, whatever the fabric routes to them: the pin keeps its JTAG
+function until its bit in `SYS->SWJ_CNTL` (0x0300_0014; bit 2 JTDI, 3 JTDO,
+4 NJTRST, `system.h` `SYS_DisableJTDI` and the rest) is set. The board's
+D5-D7 are on these pins, so the application sets the three bits first thing
+(`fastprom_hal::swj::release_data_pins`). Without it the first rev A board
+read D5-D7 as 1, 0, 1 at every address: JTDI and JNTRST on their pull-ups,
+JTDO low. JTMS and JTCK (bits 1 and 0) are left alone: they load the fabric.
+
 ## Pin assignment
 
 The fabric owns the I/O ring, so fabric signals can be assigned to
