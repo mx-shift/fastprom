@@ -1,8 +1,10 @@
 # FastPROM
 
+<img src="docs/images/fastprom-rev-a.jpg" alt="A rev A FastPROM: the upper board, with its USB-C socket and image-select switch, stacked on the lower board's DIP-20 pins" width="400">
+
 A drop-in replacement for 20-pin bipolar PROMs (82S147, 63S481, 82S135,
 63S281 and their kin), in the spirit of [One ROM](https://onerom.org/) but
-aimed at the parts One ROM does not chase: 25-70 ns access times.
+aimed at the parts One ROM does not chase: 45-75 ns access times.
 
 A software ROM - watch the address pins, look up a table, drive the data
 pins - answers in 70-150 ns at best. Bipolar PROMs sit in palette lookups,
