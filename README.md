@@ -53,8 +53,7 @@ of the socket's width, stacked 3 mm apart on a Hirose DF40 connector:
   clip-on UART programmer.
 
 The boards support the 512x8 and 256x8 tri-state parts.
-`docs/09-two-board-stack.md` and `docs/05-hardware.md` have the
-design, `docs/07-bom.md` the parts and ordering.
+`docs/09-two-board-stack.md` and `docs/05-hardware.md` have the design.
 
 ## Updating it
 
