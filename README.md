@@ -4,10 +4,10 @@
 
 FastPROM replaces 20-pin bipolar PROMs like the 82S147, 63S481, 82S135 and
 63S281. Those parts have 45-75 ns access times, which is too fast for a
-microcontroller doing lookups in software, so FastPROM does the lookup in
-the FPGA fabric of an AGM AG32. Images are loaded over USB using a web page.
-Up to four images can be stored on the board, and a DIP switch chooses
-which one is used.
+microcontroller doing lookups in software. FastPROM uses an AGM AG32, a
+microcontroller with a small FPGA on the same chip, and the FPGA does the
+lookups. Images are loaded over USB using a web page. Up to four images can
+be stored on the board, and a DIP switch chooses which one is used.
 
 ## Releases
 
@@ -16,12 +16,13 @@ which one is used.
   with fabrication and assembly files for JLCPCB.
 * Firmware: 1.0.0
   ([fw-v1.0.0](https://github.com/mx-shift/fastprom/releases/tag/fw-v1.0.0)),
-  with the fabric and the update page.
+  with the FPGA configuration and the update page.
 
 ## Timing
 
-The fabric is the same for every image: at boot the firmware loads the ROM
-contents from flash into the fabric's block RAM. The figures below are
+The FPGA design is the same for every image. At boot, the firmware copies
+the selected image from flash into memory inside the FPGA, and the FPGA
+answers reads from there. The figures below are
 maxima from AGM's timing model for the placed and routed design, including
 the bus buffers and board-to-board connector (`docs/03-timing-budget.md`).
 
@@ -51,15 +52,14 @@ of the socket's width, stacked 3 mm apart on a Hirose DF40 connector:
   two-way switch selecting one of four images, and a SOICbite edge for a
   clip-on UART programmer.
 
-The boards support the 512x8 and 256x8 tri-state parts. The fabric also
-covers 4096x4 and open-collector outputs, which would need a different lower
-board. `docs/09-two-board-stack.md` and `docs/05-hardware.md` have the
+The boards support the 512x8 and 256x8 tri-state parts.
+`docs/09-two-board-stack.md` and `docs/05-hardware.md` have the
 design, `docs/07-bom.md` the parts and ordering.
 
 ## Updating it
 
-A web page (`web/`) loads ROM images and updates the firmware and fabric
-over USB, using WebUSB in a Chromium browser. It can also recover a blank
+A web page (`web/`) loads ROM images and updates the firmware and FPGA
+configuration over USB, using WebUSB in a Chromium browser. It can also recover a blank
 or bricked board through the AG32's mask-ROM loader, using a 3.3 V
 USB-serial adapter clipped onto the SOICbite. See `docs/10-updates.md` and
 `docs/12-web.md`.
@@ -67,7 +67,7 @@ USB-serial adapter clipped onto the SOICbite. See `docs/10-updates.md` and
 ## Repository
 
 ```
-hdl/      fabric: both ROM modes, enable decode, AHB slave
+hdl/      the FPGA design: the ROM, enable decode, AHB slave
 sim/      testbenches
 fw/       firmware in Rust: application, DFU stage, recovery loader, USB stack
 web/      the update page
