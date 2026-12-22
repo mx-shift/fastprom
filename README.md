@@ -6,7 +6,8 @@ FastPROM replaces 20-pin bipolar PROMs like the 82S147, 63S481, 82S135 and
 63S281. Those parts have 45-75 ns access times, which is too fast for a
 microcontroller doing lookups in software. FastPROM uses an AGM AG32, a
 microcontroller with a small FPGA on the same chip, and the FPGA does the
-lookups. Images are loaded over USB using a web page. Up to four images can
+lookups. Images are loaded over USB using a
+[web page](https://mx-shift.github.io/fastprom/). Up to four images can
 be stored on the board, and a DIP switch chooses which one is used.
 
 ## Releases
@@ -56,10 +57,11 @@ The boards support the 512x8 and 256x8 tri-state parts.
 
 ## Updating it
 
-A web page (`web/`) loads ROM images and updates the firmware and FPGA
-configuration over USB, using WebUSB in a Chromium browser. It can also
-recover a blank or bricked board through the AG32's mask-ROM loader, using
-a 3.3 V USB-serial adapter clipped onto the SOICbite.
+The update page, https://mx-shift.github.io/fastprom/, loads ROM images
+and updates the firmware and FPGA configuration over USB, using WebUSB in a
+Chromium browser. It can also recover a blank or bricked board through the
+AG32's mask-ROM loader, using a 3.3 V USB-serial adapter clipped onto the
+SOICbite.
 
 ## Repository
 
