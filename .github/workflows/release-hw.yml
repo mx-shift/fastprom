@@ -59,7 +59,7 @@ jobs:
             echo "  JLCPCB for the assembly panel, and \`ORDER-JLCPCB.md\`: every field of"
             echo "  their order form, set for this design"
             echo
-            echo "Ordering: docs/07-bom.md. Firmware is released separately (fw-v* tags)."
+            echo "Firmware is released separately (fw-v* tags)."
             if [ -n "$prev" ]; then
               echo
               echo "Changes since $prev:"

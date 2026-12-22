@@ -114,7 +114,7 @@ kicad/   KiCad 10 projects, built from the repository's sources: the two
          panel, libraries, netlists and BOMs
 pdf/     schematics and routed boards
 jlc/     JLCPCB order files: gerbers (zip), BOM and CPL for each board, and
-         for the panel of five matched pairs (docs/07-bom.md: ordering)
+         for the panel of five matched pairs
 ORDER-JLCPCB.md  every field of JLCPCB's order form, set for this design
 LICENSE  copyright 2026 mxshift; the hardware is CERN-OHL-P-2.0, eighteen
          footprints derived from KiCad's library CC-BY-SA-4.0 (LICENSES/)

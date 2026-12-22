@@ -58,10 +58,7 @@ jobs:
             echo "- \`fastprom-fw-$ver.elf\`, \`-dfu.elf\`, \`-recovery.elf\`: the same with symbols, for debugging"
             echo "- \`fastprom-fw-$ver-layout.txt\`: sections and the flash map"
             echo "- \`fastprom-web-$ver.zip\`: the update page, a static site with this firmware's update"
-            echo "  bundle (docs/12-web.md); host it anywhere over HTTPS, or open it with \`?sim\` to try it"
-            echo
-            echo "Programming, and the combined image with the fabric bitstream"
-            echo "(make fw-batch, which needs AGM's SDK): docs/06-build-and-flash.md."
+            echo "  bundle; host it anywhere over HTTPS, or open it with \`?sim\` to try it"
             if [ -n "$prev" ]; then
               echo
               echo "Changes since $prev:"
