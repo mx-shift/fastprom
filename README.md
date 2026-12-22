@@ -25,10 +25,10 @@ processor loads the contents at boot and is then out of the path.
 
 ## Timing
 
-In BRAM mode the bitstream is fixed and the firmware loads the ROM contents
-from flash into block RAM at boot. The figures below are maxima from AGM's
-timing model for the placed and routed design, including the bus buffers
-and board-to-board connector (`docs/03-timing-budget.md`).
+The fabric is the same for every image: at boot the firmware loads the ROM
+contents from flash into the fabric's block RAM. The figures below are
+maxima from AGM's timing model for the placed and routed design, including
+the bus buffers and board-to-board connector (`docs/03-timing-budget.md`).
 
 | | 512x8 | 256x8 |
 |---|---|---|
@@ -41,11 +41,6 @@ meets the common grades, such as the 82S147A's. It does not support the
 fastest grades (63S481A, Am27S29SA and MB7124Y at 30 ns; 63S281A at 28 ns),
 whose tAA it misses. These figures are worst-case maxima; measured at the
 socket, tAA is 17.6-22.0 ns.
-
-LOGIC mode instead synthesises the contents into the fabric as
-combinational logic. It is faster (24.6 ns tAA on incompressible 512x8
-contents), but every image needs its own bitstream built with AGM's tools,
-so it is a developer's build and the update page does not offer it.
 
 ## Hardware
 
