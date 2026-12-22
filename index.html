@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FastPROM updater</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>FastPROM updater</h1>
+    <p class="conn"><button id="connect-btn" type="button">Connect</button>
+      <button id="forget-btn" type="button" class="quiet">Forget the board</button>
+      <span id="connect-status" class="status" aria-live="polite">Not connected.</span></p>
+  </header>
+
+  <div id="unsupported" class="notice error" role="alert" hidden>
+    <p><strong>This browser cannot talk to USB devices.</strong> The updater needs WebUSB, which
+      Chrome, Edge and other Chromium browsers have on desktop and Android. Open this page in one of
+      them, or look around with the <a href="?sim">simulated board</a>.</p>
+  </div>
+  <div id="error" class="notice error" role="alert" hidden></div>
+
+  <section id="sim-panel" class="strip" aria-label="Simulated board" hidden>
+    <span id="sim-banner" hidden><strong>Simulated board</strong>, no hardware
+      (<a href="./">use a real board</a>):</span>
+    <label>Switch <select id="sim-switch"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+    <span><label>Cut power after <input id="sim-ops" type="number" min="1" value="200" inputmode="numeric"> flash ops</label>
+      <button id="sim-arm" type="button" class="quiet">Arm</button></span>
+    <span><button id="sim-off" type="button" class="quiet">Power off</button>
+      <button id="sim-on" type="button" class="quiet">Power on</button></span>
+    <label title="read at power-on"><input type="checkbox" id="sim-boot0"> BOOT0 held at 3.3 V by the fixture</label>
+    <span><label>Serial fault
+      <select id="sim-fault-kind"><option value="corrupt">a byte to the board corrupted</option><option value="drop">a byte from the board lost</option><option value="framing">a framing error from the board</option></select></label>
+      <label>after <input id="sim-fault-after" type="number" min="1" value="20000" inputmode="numeric"> bytes</label>
+      <button id="sim-fault" type="button" class="quiet">Inject</button></span>
+    <span id="sim-status" class="status" aria-live="polite"></span>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Pages">
+    <button type="button" role="tab" id="tab-board" aria-controls="page-board">Board</button>
+    <button type="button" role="tab" id="tab-images" aria-controls="page-images">ROM images</button>
+    <button type="button" role="tab" id="tab-firmware" aria-controls="page-firmware">Firmware</button>
+    <button type="button" role="tab" id="tab-recovery" aria-controls="page-recovery">Recovery</button>
+  </nav>
+
+  <main>
+    <div id="page-board" role="tabpanel" aria-labelledby="tab-board" hidden>
+      <section id="connect" aria-labelledby="connect-h">
+        <h2 id="connect-h" class="vh">The board</h2>
+        <p id="connect-intro">Plug the board in with a USB-C cable and connect. It keeps serving its ROM
+          while connected.</p>
+        <dl id="device" class="facts" hidden>
+          <dt>Running</dt><dd id="d-mode"></dd>
+          <dt>Firmware</dt><dd id="d-fw"></dd>
+          <dt>Revision</dt><dd id="d-rev"></dd>
+          <dt>Part</dt><dd id="d-part"></dd>
+          <dt>Switch</dt><dd id="d-bank"></dd>
+        </dl>
+      </section>
+    </div>
+
+    <div id="page-images" role="tabpanel" aria-labelledby="tab-images" hidden>
+      <section id="images" aria-labelledby="images-h" class="cols">
+        <h2 id="images-h" class="vh">ROM images</h2>
+        <div>
+          <p id="images-intro">Connect a board first.</p>
+          <table class="positions" id="positions" hidden>
+            <caption>What each switch position holds</caption>
+            <thead><tr><th scope="col">Position</th><th scope="col">Image</th><th scope="col">CRC-32</th></tr></thead>
+            <tbody id="d-table"></tbody>
+          </table>
+        </div>
+        <div>
+          <fieldset id="images-form" disabled>
+            <legend class="vh">An image for each switch position</legend>
+            <div id="slots"></div>
+            <p><button id="write-btn" type="button">Write and verify</button></p>
+          </fieldset>
+          <div id="load-step" class="notice warn" hidden>
+            <p><strong>Power off the host machine before loading</strong>: a running host would read a mix
+              of the old and new image.</p>
+            <p><label><input type="checkbox" id="host-off"> The host is powered off</label>
+              <button id="load-btn" type="button" disabled>Load the new image now</button></p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="page-firmware" role="tabpanel" aria-labelledby="tab-firmware" hidden>
+      <section id="update" aria-labelledby="update-h">
+        <h2 id="update-h" class="vh">Firmware</h2>
+        <div id="bundle-info"><p>Looking for the firmware published with this page...</p></div>
+        <fieldset id="update-form" disabled>
+          <legend class="vh">Update</legend>
+          <p id="u-status"></p>
+          <p id="u-part-row" hidden><label>Part <select id="u-part"></select></label></p>
+          <p class="note">The board restarts into its update mode, is written and checked, and restarts
+            again. If the power goes, connect and update again: the board is then in its update mode or
+            on its old firmware, never on half of the new.</p>
+          <p><button id="update-btn" type="button">Update</button></p>
+        </fieldset>
+      </section>
+    </div>
+
+    <div id="page-recovery" role="tabpanel" aria-labelledby="tab-recovery" hidden>
+      <section id="recovery" aria-labelledby="recovery-h">
+        <h2 id="recovery-h" class="vh">Recovery</h2>
+        <p>For a board USB cannot reach: through J3 and the chip's boot loader, writes everything the
+          board needs. Needs a 3.3&nbsp;V USB-serial adapter (not 5&nbsp;V) and desktop Chrome or Edge.</p>
+        <div id="serial-unsupported" class="notice warn" hidden>
+          <p><strong>This browser cannot talk to serial ports.</strong> Recovery needs Web Serial, which
+            desktop Chrome, Edge and other Chromium browsers have (not on phones).</p>
+        </div>
+        <div class="cols">
+          <ol class="steps">
+            <li><p><strong>Clip the fixture onto J3</strong>, the upper board's edge pads (pin 1 on top, at
+              the dot). Cross TX and RX:</p>
+              <table class="positions" id="j3">
+                <caption>J3 (1-4 on top, 8-5 under them)</caption>
+                <thead><tr><th scope="col">Pin</th><th scope="col">Signal</th><th scope="col">To</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">1</th><td>+3.3&nbsp;V</td><td>3.3&nbsp;V supply (150&nbsp;mA)</td></tr>
+                  <tr><th scope="row">2</th><td>BOOT0</td><td>3.3&nbsp;V: the loader</td></tr>
+                  <tr><th scope="row">4</th><td>GND</td><td>the adapter's GND</td></tr>
+                  <tr><th scope="row">5</th><td>UART0 RX</td><td>the adapter's TX</td></tr>
+                  <tr><th scope="row">6</th><td>UART0 TX</td><td>the adapter's RX</td></tr>
+                  <tr><th scope="row">8</th><td>NRST</td><td>GND: reset</td></tr>
+                </tbody>
+              </table></li>
+            <li><p><strong>Reset the board</strong>: touch pin 8 to GND, or power it off and on.</p></li>
+          </ol>
+          <ol class="steps" start="3">
+            <li>
+              <fieldset id="recovery-form" disabled>
+                <legend><strong>Choose what to write</strong></legend>
+                <div id="r-plan"><p>Looking for the update published with this page...</p></div>
+                <p id="r-part-row"><label>Part <select id="r-part"></select></label></p>
+                <p><label><input type="checkbox" id="r-rev"> <span id="r-rev-text">The board's revision is the update's</span></label></p>
+                <p><button id="r-port" type="button">Choose the serial port</button>
+                  <button id="r-go" type="button" disabled>Recover the board</button>
+                  <span id="r-port-status" class="status" aria-live="polite">No port chosen.</span></p>
+              </fieldset></li>
+            <li><p><strong>Take the fixture off</strong>, power-cycle the board, connect over USB.</p></li>
+          </ol>
+        </div>
+        <div id="r-done" class="notice sim" role="status" hidden></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="logbar" aria-labelledby="log-h">
+    <div class="loghead">
+      <h2 id="log-h">Log</h2>
+      <div id="progress-box" hidden>
+        <label for="progress" id="progress-label">Working</label>
+        <progress id="progress" max="1" value="0"></progress>
+      </div>
+    </div>
+    <ol id="log" aria-live="polite"></ol>
+  </footer>
+</div>
+</body>
+</html>

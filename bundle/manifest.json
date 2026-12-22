@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "board_rev": "A",
+  "firmware": {
+    "file": "fastprom-fw-1.0.0.bin",
+    "version": "1.0.0",
+    "board_rev": "A",
+    "fabric_id": 1,
+    "size": 35668,
+    "crc32": "0xa6a9c9fb",
+    "image_len": 35412,
+    "image_crc32": "0x5e6b3c0f"
+  },
+  "fabrics": [
+    {
+      "part": "512x8",
+      "file": "fabric-512x8.bin",
+      "manifest": "fabric-512x8.manifest.bin",
+      "board_rev": "A",
+      "fabric_id": 1,
+      "size": 99944,
+      "crc32": "0x2c21195c"
+    },
+    {
+      "part": "256x8",
+      "file": "fabric-256x8.bin",
+      "manifest": "fabric-256x8.manifest.bin",
+      "board_rev": "A",
+      "fabric_id": 1,
+      "size": 99944,
+      "crc32": "0x98542c64"
+    }
+  ],
+  "recovery": {
+    "loader": {
+      "file": "fastprom-recovery-1.0.0.bin",
+      "size": 4672,
+      "crc32": "0x6dcc9104",
+      "version": "1.0.0",
+      "board_rev": "A"
+    },
+    "dfu": {
+      "file": "fastprom-dfu-1.0.0.bin",
+      "size": 20844,
+      "crc32": "0x6b35abc7",
+      "version": "1.0.0",
+      "board_rev": "A"
+    },
+    "option_bytes": {
+      "file": "option-bytes.bin",
+      "size": 128,
+      "crc32": "0x2d97ce22"
+    }
+  },
+  "notes": [
+    "The DFU stage is not updated over USB: only by UART recovery (J3)."
+  ]
+}
