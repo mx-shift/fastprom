@@ -1362,21 +1362,31 @@ back and with idle cycles, and the hazard itself.
 ### BRAM mode, read port on its own 200 MHz PLL output
 
 BRAM mode uses one fixed bitstream, with contents and image select loaded
-by firmware; LOGIC mode is the fallback. BRAM mode's address access
+by firmware; LOGIC mode is a developer's build. BRAM mode's address access
 (*model*):
 
-    socket tAA = 3.97 (pad in, buffer) + T (one read-clock period)
-               + 13.4 (fixed fabric) + 5.11 (pad out, buffer, terminator) ns
+    socket tAA = 3.97 (pad in, buffer) + 2T (address and output registers)
+               + 11.2 (fixed fabric) + 5.11 (pad out, buffer, terminator) ns
 
-- T = 5 ns at 200 MHz gives 27.5 ns: +2.5 ns against 30 ns (512x8), +0.5 ns
-  against 28 ns (256x8). The 256x8 is accepted as is.
+- T = 5 ns at 200 MHz gives 30.2 ns: -0.2 ns against 30 ns (512x8), -2.2 ns
+  against 28 ns (256x8), +14.8 ns against both common grades (45 ns).
+  Measured at the socket on the first board: 22.1 ns at most. The fastest
+  grades are not supported. LOGIC mode meets them but needs a bitstream per
+  image, which the update page can't build; patching the contents into a
+  fixed LOGIC bitstream in the browser would need AGM's undocumented
+  bitstream format.
+- The RAM's output is registered. Unregistered, the M9K's output pulses at
+  the read clock: on the first board every data line carried 200 MHz, and a
+  low sat at about 1 V DC at the socket, because the pad and the drive buffer
+  smoothed the pulses. A host could latch a pulse. The register costs one
+  period less 2.2 ns, since its clock-to-out (1.01 ns) is shorter than the
+  unregistered path's (3.24 ns).
 - 200 MHz = 400 MHz VCO / 2 from 12 MHz. Supra's restricted Fmax for every
   clock is 200.08 MHz, a hard ceiling.
 - sys_clock stays at 100 MHz, because the CPU's AHB paths don't close at
   200 MHz.
 - Not used:
-  - a second synchroniser stage, or a registered RAM output, because each
-    adds a period;
+  - a second synchroniser stage, because it adds a period;
   - an asynchronous read, because the RAM block requires registered inputs;
   - dual-phase sampling, because it gains about 1 ns, uses the clock as
     data, and can't be checked by static timing.

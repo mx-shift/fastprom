@@ -30,15 +30,22 @@ from flash into block RAM at boot. The figures below are maxima from AGM's
 timing model for the placed and routed design, including the bus buffers
 and board-to-board connector (`docs/03-timing-budget.md`).
 
-| | 512x8, fastest grade | 256x8, fastest grade |
+| | 512x8 | 256x8 |
 |---|---|---|
-| tAA, address to data | 27.5 ns against 30 ns | 27.5 ns against 28 ns |
-| tEA, enable to outputs on | 18.2 ns against 20 ns | 18.6 ns against 25 ns |
-| tER, enable to outputs off | 17.5 ns against 20 ns | 17.8 ns against 25 ns |
+| tAA, address to data | 30.2 ns against 30 / 45 ns | 30.2 ns against 28 / 45 ns |
+| tEA, enable to outputs on | 18.2 ns against 20 / 30 ns | 18.6 ns against 25 / 25 ns |
+| tER, enable to outputs off | 17.5 ns against 20 / 30 ns | 17.8 ns against 25 / 25 ns |
+
+Each limit is the part's fastest grade, then its common grade. FastPROM
+meets the common grades, such as the 82S147A's. It does not support the
+fastest grades (63S481A, Am27S29SA and MB7124Y at 30 ns; 63S281A at 28 ns),
+whose tAA it misses. These figures are datasheet maxima: measured at the
+socket on the first board, tAA is 22.1 ns at most.
 
 LOGIC mode instead synthesises the contents into the fabric as
-combinational logic. It is faster (25.1 ns tAA on incompressible 512x8
-contents), but changing the contents means rebuilding the bitstream.
+combinational logic. It is faster (24.6 ns tAA on incompressible 512x8
+contents), but every image needs its own bitstream built with AGM's tools,
+so it is a developer's build and the update page does not offer it.
 
 ## Hardware
 

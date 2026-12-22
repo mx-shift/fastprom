@@ -29,25 +29,25 @@
   }
  },
  "flow": "tools/ag32/run_matrix.sh (AgRV_pio native flow, device AGRV2KQ32)",
- "generated": "2026-11-05",
+ "generated": "2026-12-22",
  "runs": {
   "256x8-bram": {
    "aa": {
-    "d_pin[0]": 18.286,
-    "d_pin[1]": 17.964,
-    "d_pin[2]": 18.393,
-    "d_pin[3]": 17.412,
-    "d_pin[4]": 17.061,
-    "d_pin[5]": 17.779,
-    "d_pin[6]": 17.061,
-    "d_pin[7]": 17.43
+    "d_pin[0]": 21.052,
+    "d_pin[1]": 21.091,
+    "d_pin[2]": 21.159,
+    "d_pin[3]": 20.178,
+    "d_pin[4]": 19.827,
+    "d_pin[5]": 20.545,
+    "d_pin[6]": 19.827,
+    "d_pin[7]": 20.196
    },
-   "aa_worst": 18.393,
+   "aa_worst": 21.159,
    "bank_bits": 0,
    "board": "fastprom-upper",
    "bram_capture": 1.706,
    "ea": 7.472,
-   "fmax_mhz": 233.1,
+   "fmax_mhz": 232.504,
    "kind": "random",
    "mode": "bram",
    "pad_xy": {
@@ -154,7 +154,7 @@
     "d_pin[7]": "PIN_28"
    },
    "rd_clock_mhz": 200.0,
-   "rd_fmax_mhz": 342.261,
+   "rd_fmax_mhz": 423.146,
    "sys_clock_mhz": 100.0,
    "utilisation": {
     "brams": [
@@ -174,16 +174,16 @@
   },
   "256x8-bram-sys100": {
    "aa": {
-    "d_pin[0]": 23.273,
-    "d_pin[1]": 23.337,
-    "d_pin[2]": 23.38,
-    "d_pin[3]": 22.399,
-    "d_pin[4]": 22.048,
-    "d_pin[5]": 22.766,
-    "d_pin[6]": 22.048,
-    "d_pin[7]": 22.417
+    "d_pin[0]": 31.039,
+    "d_pin[1]": 31.103,
+    "d_pin[2]": 31.146,
+    "d_pin[3]": 30.165,
+    "d_pin[4]": 29.814,
+    "d_pin[5]": 30.532,
+    "d_pin[6]": 30.183,
+    "d_pin[7]": 29.814
    },
-   "aa_worst": 23.38,
+   "aa_worst": 31.146,
    "bank_bits": 0,
    "board": "fastprom-upper",
    "bram_capture": 1.546,
@@ -315,21 +315,21 @@
   },
   "256x8-bram-sys150": {
    "aa": {
-    "d_pin[0]": 19.979,
-    "d_pin[1]": 19.94,
-    "d_pin[2]": 20.047,
-    "d_pin[3]": 19.066,
-    "d_pin[4]": 18.715,
-    "d_pin[5]": 19.433,
-    "d_pin[6]": 18.715,
-    "d_pin[7]": 19.084
+    "d_pin[0]": 24.437,
+    "d_pin[1]": 24.373,
+    "d_pin[2]": 24.48,
+    "d_pin[3]": 23.499,
+    "d_pin[4]": 23.148,
+    "d_pin[5]": 23.866,
+    "d_pin[6]": 23.148,
+    "d_pin[7]": 23.517
    },
-   "aa_worst": 20.047,
+   "aa_worst": 24.48,
    "bank_bits": 0,
    "board": "fastprom-upper",
    "bram_capture": 1.546,
-   "ea": 7.431,
-   "fmax_mhz": 246.731,
+   "ea": 7.13,
+   "fmax_mhz": 258.465,
    "kind": "random",
    "mode": "bram",
    "pad_xy": {
@@ -452,25 +452,25 @@
      2112
     ]
    },
-   "worst_clocked_slack": 2.614
+   "worst_clocked_slack": 2.798
   },
   "256x8-logic": {
    "aa": {
-    "d_pin[0]": 13.685,
-    "d_pin[1]": 14.306,
-    "d_pin[2]": 13.871,
-    "d_pin[3]": 12.976,
-    "d_pin[4]": 12.699,
-    "d_pin[5]": 14.594,
-    "d_pin[6]": 13.176,
-    "d_pin[7]": 13.021
+    "d_pin[0]": 13.756,
+    "d_pin[1]": 14.378,
+    "d_pin[2]": 14.052,
+    "d_pin[3]": 12.583,
+    "d_pin[4]": 12.65,
+    "d_pin[5]": 14.421,
+    "d_pin[6]": 13.423,
+    "d_pin[7]": 12.885
    },
-   "aa_worst": 14.594,
+   "aa_worst": 14.421,
    "bank_bits": 0,
    "board": "fastprom-upper",
    "bram_capture": null,
    "ea": 7.65,
-   "fmax_mhz": 233.1,
+   "fmax_mhz": 227.998,
    "kind": "random",
    "mode": "logic",
    "pad_xy": {
@@ -593,20 +593,20 @@
      2112
     ]
    },
-   "worst_clocked_slack": 5.71
+   "worst_clocked_slack": 5.614
   },
   "512x8-bram": {
    "aa": {
-    "d_pin[0]": 18.286,
-    "d_pin[1]": 18.325,
-    "d_pin[2]": 18.393,
-    "d_pin[3]": 17.412,
-    "d_pin[4]": 17.061,
-    "d_pin[5]": 17.779,
-    "d_pin[6]": 17.43,
-    "d_pin[7]": 17.061
+    "d_pin[0]": 21.052,
+    "d_pin[1]": 21.091,
+    "d_pin[2]": 21.159,
+    "d_pin[3]": 20.178,
+    "d_pin[4]": 19.827,
+    "d_pin[5]": 20.545,
+    "d_pin[6]": 19.827,
+    "d_pin[7]": 20.196
    },
-   "aa_worst": 18.393,
+   "aa_worst": 21.159,
    "bank_bits": 0,
    "board": "fastprom-upper",
    "bram_capture": 1.706,
@@ -718,7 +718,7 @@
     "d_pin[7]": "PIN_28"
    },
    "rd_clock_mhz": 200.0,
-   "rd_fmax_mhz": 342.261,
+   "rd_fmax_mhz": 423.146,
    "sys_clock_mhz": 100.0,
    "utilisation": {
     "brams": [
@@ -738,16 +738,16 @@
   },
   "512x8-bram-sys100": {
    "aa": {
-    "d_pin[0]": 23.337,
-    "d_pin[1]": 23.273,
-    "d_pin[2]": 23.38,
-    "d_pin[3]": 22.399,
-    "d_pin[4]": 22.048,
-    "d_pin[5]": 22.766,
-    "d_pin[6]": 22.048,
-    "d_pin[7]": 22.417
+    "d_pin[0]": 30.758,
+    "d_pin[1]": 31.039,
+    "d_pin[2]": 31.146,
+    "d_pin[3]": 30.165,
+    "d_pin[4]": 29.814,
+    "d_pin[5]": 30.532,
+    "d_pin[6]": 29.814,
+    "d_pin[7]": 30.183
    },
-   "aa_worst": 23.38,
+   "aa_worst": 31.146,
    "bank_bits": 0,
    "board": "fastprom-upper",
    "bram_capture": 1.546,
@@ -879,21 +879,21 @@
   },
   "512x8-bram-sys150": {
    "aa": {
-    "d_pin[0]": 19.979,
-    "d_pin[1]": 19.94,
-    "d_pin[2]": 20.047,
-    "d_pin[3]": 19.066,
-    "d_pin[4]": 18.715,
-    "d_pin[5]": 19.433,
-    "d_pin[6]": 18.715,
-    "d_pin[7]": 19.084
+    "d_pin[0]": 24.373,
+    "d_pin[1]": 24.437,
+    "d_pin[2]": 24.48,
+    "d_pin[3]": 23.499,
+    "d_pin[4]": 23.148,
+    "d_pin[5]": 23.866,
+    "d_pin[6]": 23.148,
+    "d_pin[7]": 23.517
    },
-   "aa_worst": 20.047,
+   "aa_worst": 24.48,
    "bank_bits": 0,
    "board": "fastprom-upper",
    "bram_capture": 1.546,
    "ea": 7.13,
-   "fmax_mhz": 216.263,
+   "fmax_mhz": 210.261,
    "kind": "random",
    "mode": "bram",
    "pad_xy": {
@@ -1016,25 +1016,25 @@
      2112
     ]
    },
-   "worst_clocked_slack": 2.043
+   "worst_clocked_slack": 1.911
   },
   "512x8-logic": {
    "aa": {
-    "d_pin[0]": 16.023,
-    "d_pin[1]": 15.806,
-    "d_pin[2]": 14.717,
-    "d_pin[3]": 14.329,
-    "d_pin[4]": 14.895,
-    "d_pin[5]": 15.879,
-    "d_pin[6]": 15.509,
-    "d_pin[7]": 15.585
+    "d_pin[0]": 15.48,
+    "d_pin[1]": 14.98,
+    "d_pin[2]": 14.231,
+    "d_pin[3]": 14.5,
+    "d_pin[4]": 15.554,
+    "d_pin[5]": 15.453,
+    "d_pin[6]": 14.94,
+    "d_pin[7]": 15.456
    },
-   "aa_worst": 16.023,
+   "aa_worst": 15.554,
    "bank_bits": 0,
    "board": "fastprom-upper",
    "bram_capture": null,
-   "ea": 7.314,
-   "fmax_mhz": 224.014,
+   "ea": 7.259,
+   "fmax_mhz": 187.266,
    "kind": "random",
    "mode": "logic",
    "pad_xy": {
@@ -1157,25 +1157,25 @@
      2112
     ]
    },
-   "worst_clocked_slack": 5.536
+   "worst_clocked_slack": 4.66
   },
   "512x8-logic-pal": {
    "aa": {
-    "d_pin[0]": 10.818,
-    "d_pin[1]": 11.151,
+    "d_pin[0]": 10.82,
+    "d_pin[1]": 11.133,
     "d_pin[2]": 9.256,
     "d_pin[3]": 10.223,
-    "d_pin[4]": 10.18,
-    "d_pin[5]": 11.63,
+    "d_pin[4]": 10.182,
+    "d_pin[5]": 11.612,
     "d_pin[6]": 10.18,
     "d_pin[7]": 10.182
    },
-   "aa_worst": 11.63,
+   "aa_worst": 11.612,
    "bank_bits": 0,
    "board": "fastprom-upper",
    "bram_capture": null,
    "ea": 7.411,
-   "fmax_mhz": 215.332,
+   "fmax_mhz": 206.868,
    "kind": "palette",
    "mode": "logic",
    "pad_xy": {
@@ -1298,7 +1298,7 @@
      2112
     ]
    },
-   "worst_clocked_slack": 5.356
+   "worst_clocked_slack": 5.166
   }
  },
  "tool": "AGM Supra 2024.11.b0(2d866f99)"

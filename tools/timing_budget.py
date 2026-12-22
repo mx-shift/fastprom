@@ -377,14 +377,15 @@ def main():
 
         b = cur.get("512x8-bram")
         if b:
-            launch = b["aa_worst"] - b["period"] - b["bram_capture"]
+            launch = b["aa_worst"] - 2 * b["period"] - b["bram_capture"]
             L += ["### BRAM mode, decomposed",
                   "",
                   "```",
-                  "tAA(fabric) = T + capture + launch",
-                  "  T        sampling uncertainty, one sys_clock period",
+                  "tAA(fabric) = T + capture + T + launch",
+                  "  T        sampling uncertainty, one read-clock period",
                   "           (measured in sim/tb_bram_timing.v)",
                   "  capture  pad -> M9K address register, setup, less clock latency",
+                  "  T        the M9K's output register, one more period",
                   "  launch   clock latency + M9K clock-to-out + route + output pad",
                   "```",
                   "",
@@ -398,14 +399,15 @@ def main():
                   "| Route, pad to the M9K's address pins | 2.48 ns | combinational |",
                   "| M9K address-register setup | -0.09 ns | combinational |",
                   "| Clock insertion, launch less capture | 0.05 ns | cancels except this |",
-                  "| M9K clock to DataOut (unregistered output) | 3.24 ns | combinational |",
+                  "| M9K output register, the next read-clock edge | T = 1 period | quantised |",
+                  "| M9K clock to DataOut (output register) | 1.01 ns | combinational |",
                   "| Route, M9K to the data pad | 2.9-3.1 ns | combinational |",
                   "| Output pad | 3.48 ns | combinational |",
                   "",
                   "There is no fabric synchroniser: the address pads feed the M9K's own",
                   "address register, the only sampling stage, and there is no output",
-                  "mux for a single-block image. So the only quantised term is one",
-                  "period, which `sim/tb_bram_timing.v` measures (its behavioural RAM has",
+                  "mux for a single-block image. So the quantised terms are two",
+                  "periods, which `sim/tb_bram_timing.v` measures (its behavioural RAM has",
                   f"tRAM = 0); everything else, about {b['bram_capture'] + launch:.1f} ns, is fixed.",
                   "",
                   "The read port takes its own PLL output (`PLLCLK2` in the `.ve` that",
@@ -467,12 +469,13 @@ def main():
     L += ["### BRAM mode, model",
           "",
           "```",
-          "tAA = ext_in + SYNC_STAGES x tCLK + capture + launch + ext_out",
+          "tAA = ext_in + (SYNC_STAGES + 1) x tCLK + capture + launch + ext_out",
           "```",
           "",
           "The sampling term is measured, not estimated: `sim/tb_bram_timing.v`",
           "moves the address at phases unrelated to the clock and finds the worst",
-          "case is one full clock period per sync stage, within a few",
+          "case is one full clock period per sync stage plus one for the",
+          "RAM's output register, within a few",
           "picoseconds, across every rate and depth tested.",
           ""]
 
@@ -510,21 +513,27 @@ def main():
                 n += 1
         b = runs.get("512x8-bram")
         if b:
-            L += [f"{n}. **What limits BRAM mode.** One read-clock period (5 ns at",
-                  "   200 MHz, the most Supra allows) plus about "
-                  f"{b['aa_worst'] - b['period']:.1f} ns of fixed fabric delay - pads,",
-                  "   routing and the M9K's 3.24 ns access, which no pad setting or",
+            L += [f"{n}. **What limits BRAM mode.** Two read-clock periods (5 ns at",
+                  "   200 MHz, the most Supra allows), one to sample the address and",
+                  "   one for the RAM's output register, plus about "
+                  f"{b['aa_worst'] - 2 * b['period']:.1f} ns of fixed",
+                  "   fabric delay - pads and routing, which no pad setting or",
                   "   placement constraint changed - plus the 9.1 ns of bus interface.",
+                  "   The output register is not optional: the M9K's unregistered",
+                  "   output pulses at the read clock (measured on the first board,",
+                  "   a low averaging about 1 V at the socket), and a host could",
+                  "   latch a pulse.",
                   "   Measured on 2026-11-04: the M9K sits at the site nearest the",
                   "   pads (X13 Y4); a BRAM-optimised pin map gains about 0.2 ns; pad",
                   "   standard, drive and slew settings do not change Supra's 3.48 ns",
-                  "   output pad; the RAM's output register would add a period. Backing",
-                  "   off the clock limit costs little: 192 MHz (VCO 384 MHz, sys_clock",
-                  "   96 MHz) is 0.2 ns slower. The 256x8's 28 ns grade is the thin one;",
-                  f"   against the PROMs' own 30 pF test load the terminator term is",
-                  f"   {R_TERM * 30e-12 * math.log(2) * 1e9:.2f} ns rather than {T_TERM:.2f} ns, which is",
-                  "   worth about 0.45 ns but is not assumed here. LOGIC mode is the",
-                  "   fallback where it matters.",
+                  "   output pad. Backing off the clock limit costs little: 192 MHz",
+                  "   (VCO 384 MHz, sys_clock 96 MHz) is about 0.4 ns slower. Against",
+                  "   the PROMs' own 30 pF test load the terminator term is",
+                  f"   {R_TERM * 30e-12 * math.log(2) * 1e9:.2f} ns rather than {T_TERM:.2f} ns, about 0.45 ns, which is",
+                  "   not assumed here. BRAM mode meets the common and slowest",
+                  "   grades, and the fastest grades are not supported: LOGIC mode",
+                  "   meets them, but needs a bitstream built for each image, which",
+                  "   the update page cannot do.",
                   ]
             n += 1
         lg = runs.get("512x8-logic")

@@ -107,10 +107,16 @@ clock, with the address registered and the array output combinational.
 
 **The M9K clock-to-data-valid time is not published anywhere.** Supra's own
 timing model, the one its static timing analysis uses, has it: **3.24 ns**
-from the read-port clock to `DataOutB`, combinational output (seen in every
-BRAM-mode run of `tools/ag32/run_flow.sh`). [MEAS, vendor model - not a
-silicon characterisation] BRAM mode depends on it, so it is the first
-figure to check on hardware.
+from the read-port clock to `DataOutB` with the output unregistered, and
+**1.01 ns** with the output register (`PORTB_OUTREG`). [MEAS, vendor model -
+not a silicon characterisation]
+
+**The unregistered output is not static on silicon.** With the address held,
+`DataOutB` pulses at the read clock on every bit: at 200 MHz a pad driving a
+steady 0 averaged about 1 V, and a steady 1 carried the same 200 MHz.
+AGM's simulation model (`alta_sim.v`) holds the data between edges and does
+not show it. [MEAS, first FastPROM board] An output that leaves the chip must
+take it through the output register.
 
 ## Pad and routing delays in Supra's model
 
@@ -268,7 +274,8 @@ Two consequences for a drop-in replacement:
 Things no source establishes, each of which is called out where it affects a
 decision:
 
-1. M9K clock-to-data-valid time on silicon (Supra's model says 3.24 ns).
+1. M9K clock-to-data-valid time on silicon (Supra's model says 1.01 ns
+   registered, 3.24 ns unregistered).
 2. Any vendor fabric fMAX.
 3. PVT corners for the timing primitives above.
 4. Load currents for the VOH/VOL figures, so no drive curve can be built.

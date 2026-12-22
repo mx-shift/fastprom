@@ -142,15 +142,22 @@ def main():
         # a whole period T. Measured from the PLL output edge R:
         #   capture: (pad -> M9K pin) + setup - clock latency = T - slack_in
         #   launch:  clock latency + M9K clock-to-out + route + pad = arrival - R
-        #   tAA(fabric) = T + (T - slack_in) + (arrival_out - R_out)
+        #   tAA(fabric) = T + (T - slack_in) + [T] + (arrival_out - R_out)
+        # [T] is the M9K's output register (PORTB_OUTREG): Supra times the
+        # launch from the edge after the one that captured the address, so
+        # that period is added here. The routed netlist says whether it is on.
         worst_cap = min(cap, key=lambda p: p["slack"])
         period = worst_cap["constraint"]
+        with open(os.path.join(work, "logic", "top_routed.v")) as fh:
+            outreg = ".PORTB_OUTREG = 1'b1;" in fh.read()
+        res["bram_outreg"] = outreg
         res["bram_capture"] = worst_cap
         for p in ps:
             if base(p["dst"]) == "d_pin" and p["clock"] != "n/a":
                 launch = p["arrival"] - p["launch_ref"]
                 aa[p["dst"]] = dict(
-                    delay=period + (period - worst_cap["slack"]) + launch,
+                    delay=period + (period - worst_cap["slack"])
+                    + (period if outreg else 0) + launch,
                     src=p["src"], launch=launch,
                     capture=period - worst_cap["slack"])
         res["period"] = period

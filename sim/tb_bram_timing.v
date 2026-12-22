@@ -2,11 +2,12 @@
 // latency bound that the oversampling architecture relies on.
 //
 // This is an RTL measurement, so it captures only the architectural part of
-// the delay - the sampling uncertainty plus the address register. It does NOT
-// include pad delay or M9K array access time; those are added in
-// docs/03-timing-budget.md. What it does prove is that the worst case over
-// address changes landing at arbitrary phases really is SYNC_STAGES clock
-// periods and not more, which is the claim the budget is built on.
+// the delay - the sampling uncertainty, the address register and the M9K's
+// output register. It does NOT include pad delay or M9K clock-to-out; those
+// are added in docs/03-timing-budget.md. What it does prove is that the worst
+// case over address changes landing at arbitrary phases really is
+// SYNC_STAGES + 1 clock periods and not more, which is the claim the budget
+// is built on.
 `timescale 1ps/1ps
 `default_nettype none
 
@@ -125,7 +126,7 @@ module tb_bram_timing;
         end
 
         // ---- latency measurement at arbitrary clock phases -----------------
-        bound = SYNC_STAGES * TCLK_PS + MODEL_SLACK_PS;
+        bound = (SYNC_STAGES + 1) * TCLK_PS + MODEL_SLACK_PS;   // + the output register
 
         for (trial = 0; trial < TRIALS; trial = trial + 1) begin
             // Land the address change at a phase unrelated to the clock.

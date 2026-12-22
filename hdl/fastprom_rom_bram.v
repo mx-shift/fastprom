@@ -9,15 +9,16 @@
 //
 // Timing, worst case, from the last address transition to valid data:
 //
-//     tPD = tPAD_IN + tROUTE + tSU + SYNC_STAGES * tCLK + tRAM + tPAD_OUT
+//     tPD = tPAD_IN + tROUTE + tSU + (SYNC_STAGES + 1) * tCLK + tRAM + tPAD_OUT
 //
 // SYNC_STAGES * tCLK is the sampling uncertainty plus the pipeline: the last
 // sampling stage IS the M9K's own address register, so with SYNC_STAGES = 1
-// the address pins feed the block RAM's address register directly and the
-// array output is unregistered - the lowest-latency M9K pattern (registered
-// address, combinational output). sim/tb_bram_timing.v measures the
-// SYNC_STAGES * tCLK term; tRAM (M9K clock to data out) is the vendor timing
-// model's, reported by tools/ag32/run_flow.sh.
+// the address pins feed the block RAM's address register directly. The
+// array output then goes through the M9K's output register, one more tCLK:
+// unregistered, the M9K's output pulses at the read clock on silicon even
+// with the address held, and these outputs leave the chip. sim/tb_bram_timing.v
+// measures the (SYNC_STAGES + 1) * tCLK term; tRAM (M9K clock to data out) is
+// the vendor timing model's, reported by tools/ag32/run_flow.sh.
 //
 // SYNC_STAGES = 1 is the default and the fast choice. A host address change
 // that lands on the sampling edge may be captured half-old/half-new, so the
@@ -60,9 +61,10 @@ module fastprom_rom_bram #(
     //
     // Each block is used as 512 x 18 (the mode cosmic-toad's ct_ram.v builds
     // with), DW <= 18 bits of it, so AW > 9 takes 2^(AW-9) blocks and a read
-    // mux selected by a registered copy of the top address bits. Port A is the
-    // load port on ld_clk, port B the read port on clk; the read address
-    // register is the block's own, so the last sampling stage lives in the M9K.
+    // mux selected by a copy of the top address bits delayed to match. Port A
+    // is the load port on ld_clk, port B the read port on clk; the read
+    // address register is the block's own, so the last sampling stage lives in
+    // the M9K, and so does the output register.
     localparam integer NBLK = (AW > 9) ? (1 << (AW - 9)) : 1;
     localparam integer BW   = (AW > 9) ? (AW - 9) : 1;   // block-select width
 
@@ -112,15 +114,18 @@ module fastprom_rom_bram #(
             defparam ram_inst.PORTB_RSTIN_EN  = 1'b1;
             defparam ram_inst.PORTB_RSTOUT_EN = 1'b1;
             defparam ram_inst.PORTA_OUTREG    = 1'b0;
-            defparam ram_inst.PORTB_OUTREG    = 1'b0;       // combinational read
+            defparam ram_inst.PORTB_OUTREG    = 1'b1;       // registered read
             defparam ram_inst.PORTA_WRITETHRU = 1'b0;
             defparam ram_inst.PORTB_WRITETHRU = 1'b0;
             defparam ram_inst.INIT_VAL        = 9216'b0;
         end
         if (AW > 9) begin : g_sel
-            reg [BW-1:0] blk_q;
-            always @(posedge clk) blk_q <= ra[AW-1:9];
-            assign d = dout[blk_q][DW-1:0];
+            reg [BW-1:0] blk_q, blk_qq;   // follows the address and output registers
+            always @(posedge clk) begin
+                blk_q  <= ra[AW-1:9];
+                blk_qq <= blk_q;
+            end
+            assign d = dout[blk_qq][DW-1:0];
         end else begin : g_one
             assign d = dout[0][DW-1:0];
         end
@@ -151,8 +156,11 @@ module fastprom_rom_bram #(
             mem[ld_addr] <= ld_data;
     end
 
-    // Unregistered array output: registered-address / combinational-read M9K.
-    assign d = mem[a_pipe[SYNC_STAGES-1]];
+    // The M9K's output register: one clock after the address register.
+    reg [DW-1:0] d_q;
+    always @(posedge clk)
+        d_q <= mem[a_pipe[SYNC_STAGES-1]];
+    assign d = d_q;
 `endif
 
 endmodule
