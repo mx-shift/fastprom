@@ -11,8 +11,7 @@
 //! 2. The fabric's load pointer is probed (write all ones, read back the
 //!    `AW`-bit mask), which gives the block RAM's depth: an image table
 //!    built for another organisation is refused instead of half-filling it.
-//! 3. The image's CRC is checked (and every word against the width) before
-//!    a single word is written.
+//! 3. The image's CRC is checked before a single word is written.
 //! 4. Each word is written to `DATA` and the pointer read back: it must have
 //!    advanced by exactly one. The HDL has no data read-back port, so this
 //!    is the most the protocol can verify: every word was accepted, in
@@ -34,7 +33,7 @@
 //! sequence against the HDL itself, back to back and with idle cycles.
 
 use crate::bank::Bank;
-use crate::crc32::Crc32;
+use crate::crc32::crc32;
 use crate::error::{FabricError, ImageError, LoadError};
 use crate::fabric::Fabric;
 use crate::regmap::{ReadReg, WriteReg, CTRL_READY, FABRIC_MAGIC};
@@ -172,35 +171,15 @@ fn read_after_write<F: Fabric>(fabric: &mut F, reg: ReadReg) -> Result<u32, Fabr
     Ok(fabric.read(reg))
 }
 
-/// Check an image against its table entry: the CRC over every word, and no
-/// word wider than the table's width. One pass over the data; returns the
-/// CRC.
+/// Check an image against its table entry: the CRC over every word.
+/// Returns the CRC.
 pub fn verify(image: &Image<'_>) -> Result<u32, ImageError> {
-    let bank = image.bank();
-    let mask = image.width().mask();
-    let mut crc = Crc32::new();
-    let mut too_wide = None;
-    for (index, &value) in image.words().iter().enumerate() {
-        crc.byte(value);
-        if value & !mask != 0 && too_wide.is_none() {
-            too_wide = Some((index, value));
-        }
-    }
-    let computed = crc.finish();
-    // A CRC mismatch is the likelier cause (damaged flash), so it wins.
+    let computed = crc32(image.words());
     if computed != image.crc32() {
         return Err(ImageError::Crc {
-            bank,
+            bank: image.bank(),
             computed,
             stored: image.crc32(),
-        });
-    }
-    if let Some((index, value)) = too_wide {
-        return Err(ImageError::WordTooWide {
-            bank,
-            index,
-            value,
-            width: image.width().bits(),
         });
     }
     Ok(computed)

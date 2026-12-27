@@ -75,7 +75,7 @@ pub enum TableError {
         max = MAX_DEPTH
     )]
     Depth { depth: u32 },
-    #[error("word width {width} bits; a bipolar PROM is 4 or 8 bits wide")]
+    #[error("word width {width} bits; the table holds 8-bit words")]
     Width { width: u32 },
     #[error("{count} images; the two-bit image-select switch needs 1, 2 or 4")]
     Count { count: u32 },
@@ -112,13 +112,6 @@ pub enum ImageError {
         bank: Bank,
         computed: u32,
         stored: u32,
-    },
-    #[error("image {bank} word {index} is {value:#04x}, wider than the table's {width} bits")]
-    WordTooWide {
-        bank: Bank,
-        index: usize,
-        value: u8,
-        width: u8,
     },
 }
 
@@ -211,7 +204,6 @@ impl FailureCode for ImageError {
     fn code(&self) -> u8 {
         match self {
             Self::Crc { .. } => 40,
-            Self::WordTooWide { .. } => 41,
         }
     }
 }

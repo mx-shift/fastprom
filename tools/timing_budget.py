@@ -438,9 +438,7 @@ def main():
              ("256x8 incompressible", ("256x8", "random")),
              ("512x8 incompressible", ("512x8", "random")),
              ("512x8 x2 images, incompressible", ("512x8 x2 img", "random")),
-             ("512x8 x4 images, incompressible", ("512x8 x4 img", "random")),
-             ("2048x4 incompressible", ("2048x4", "random")),
-             ("4096x4 incompressible", ("4096x4", "random"))]
+             ("512x8 x4 images, incompressible", ("512x8 x4 img", "random"))]
     for label, key in cases:
         _luts, dep = depths[key]
         L.append(f"| {label} | {dep} | {model_aa(dep, ROUTE_AVG, i):.1f} ns | "

@@ -12,33 +12,8 @@ use crate::error::{TableError, TextField};
 use crate::layout::{
     ENTRY_LEN, ENTRY_NAME_LEN, ENTRY_OFF_CRC, ENTRY_OFF_RESERVED, HEADER_LEN, MAGIC, MAX_DEPTH,
     MAX_IMAGES, MIN_DEPTH, OFF_COUNT, OFF_DEPTH, OFF_DIR, OFF_HEADER_CRC, OFF_MAGIC, OFF_PART,
-    OFF_RESERVED, OFF_VERSION, OFF_WIDTH, PART_LEN, RESERVED_LEN, VERSION,
+    OFF_RESERVED, OFF_VERSION, OFF_WIDTH, PART_LEN, RESERVED_LEN, VERSION, WIDTH,
 };
-
-/// Bits per word.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Width {
-    Four,
-    Eight,
-}
-
-impl Width {
-    /// The width in bits.
-    pub const fn bits(self) -> u8 {
-        match self {
-            Self::Four => 4,
-            Self::Eight => 8,
-        }
-    }
-
-    /// The bits a word may use.
-    pub const fn mask(self) -> u8 {
-        match self {
-            Self::Four => 0x0F,
-            Self::Eight => 0xFF,
-        }
-    }
-}
 
 /// How many images the table holds: one per value of the switch bits used.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -63,7 +38,6 @@ impl ImageCount {
 #[derive(Debug, Clone, Copy)]
 pub struct ImageTable<'a> {
     depth: u32,
-    width: Width,
     count: ImageCount,
     part: &'a str,
     names: [&'a str; MAX_IMAGES],
@@ -77,15 +51,13 @@ pub struct ImageTable<'a> {
 pub struct TableSummary {
     /// Words per image.
     pub depth: u32,
-    /// Bits per word.
-    pub width: Width,
     /// Images in the table.
     pub count: ImageCount,
     /// Each image's CRC-32; zero past `count`.
     pub crcs: [u32; MAX_IMAGES],
     /// The part name, NUL padded.
     pub part: [u8; PART_LEN],
-    /// Bit `n` set: image `n`'s words match its CRC and its width, as the
+    /// Bit `n` set: image `n`'s words match its CRC, as the
     /// load at boot checks them ([`crate::loader::verify`]). A header
     /// written whole over images a power cut left half written parses, and
     /// this is what tells the two apart.
@@ -106,7 +78,6 @@ pub struct Image<'a> {
     bank: Bank,
     name: &'a str,
     crc32: u32,
-    width: Width,
     /// Exactly `depth` bytes.
     words: &'a [u8],
 }
@@ -138,11 +109,10 @@ impl<'a> ImageTable<'a> {
         if !depth.is_power_of_two() || !(MIN_DEPTH..=MAX_DEPTH).contains(&depth) {
             return Err(TableError::Depth { depth });
         }
-        let width = match le32(header, OFF_WIDTH) {
-            4 => Width::Four,
-            8 => Width::Eight,
-            width => return Err(TableError::Width { width }),
-        };
+        let width = le32(header, OFF_WIDTH);
+        if width != u32::from(WIDTH) {
+            return Err(TableError::Width { width });
+        }
         let count = match le32(header, OFF_COUNT) {
             1 => ImageCount::One,
             2 => ImageCount::Two,
@@ -202,7 +172,6 @@ impl<'a> ImageTable<'a> {
 
         Ok(Self {
             depth,
-            width,
             count,
             part,
             names,
@@ -214,11 +183,6 @@ impl<'a> ImageTable<'a> {
     /// Words per image.
     pub const fn depth(&self) -> u32 {
         self.depth
-    }
-
-    /// Bits per word.
-    pub const fn width(&self) -> Width {
-        self.width
     }
 
     /// How many images the table holds.
@@ -249,7 +213,6 @@ impl<'a> ImageTable<'a> {
         }
         TableSummary {
             depth: self.depth,
-            width: self.width,
             count: self.count,
             crcs: self.crcs,
             part,
@@ -266,7 +229,6 @@ impl<'a> ImageTable<'a> {
             bank,
             name: self.names.get(bank.index()).copied()?,
             crc32: self.crcs.get(bank.index()).copied()?,
-            width: self.width,
             words,
         })
     }
@@ -286,11 +248,6 @@ impl<'a> Image<'a> {
     /// The CRC-32 the table records for its words.
     pub const fn crc32(&self) -> u32 {
         self.crc32
-    }
-
-    /// Bits per word.
-    pub const fn width(&self) -> Width {
-        self.width
     }
 
     /// The words, one per byte; exactly the table's depth of them.

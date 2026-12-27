@@ -8,8 +8,7 @@
 #
 # That commitment is cheap for the two mainstream organisations: 256x8 and
 # 512x8 put their data on exactly the same pins (6-9, 11-14) and everything
-# else on 1-5 and 15-19, so one layout covers both. 4096x4 and the Harris
-# 2048x4 move data into the input group and would need a board variant.
+# else on 1-5 and 15-19, so one layout covers both.
 #
 # The boards are the two halves of one stack. The earlier single-board
 # designs (fastprom-r1-lqfp48, -r2-qfn32, -r3-qfn32-usb) are in git history.

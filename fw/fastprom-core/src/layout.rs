@@ -8,7 +8,7 @@
 //! | `0x000` | magic, `0x4650524d` (`'FPRM'`)                     |
 //! | `0x004` | version, 1                                         |
 //! | `0x008` | depth: words per image, a power of two, 16..=65536 |
-//! | `0x00c` | width: bits per word, 4 or 8                       |
+//! | `0x00c` | width: bits per word, 8                            |
 //! | `0x010` | image count: 1, 2 or 4                             |
 //! | `0x014` | part name, 28 bytes of NUL-terminated ASCII        |
 //! | `0x030` | 4 directory entries of 48 bytes (unused ones zero) |
@@ -18,8 +18,7 @@
 //!
 //! A directory entry is the image's source file name (40 bytes of
 //! NUL-terminated ASCII), the CRC-32 of its `depth` data bytes, and a
-//! reserved zero word. Each data byte holds one word in its low `width`
-//! bits.
+//! reserved zero word. Each data byte holds one word.
 
 /// `'FPRM'`, the same magic as the fabric's ID register.
 pub const MAGIC: u32 = 0x4650_524D;
@@ -39,6 +38,8 @@ pub const OFF_MAGIC: usize = 0x000;
 pub const OFF_VERSION: usize = 0x004;
 pub const OFF_DEPTH: usize = 0x008;
 pub const OFF_WIDTH: usize = 0x00C;
+/// Bits per word: every part a board supports is 8 bits wide.
+pub const WIDTH: u8 = 8;
 pub const OFF_COUNT: usize = 0x010;
 pub const OFF_PART: usize = 0x014;
 pub const PART_LEN: usize = 28;

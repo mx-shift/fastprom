@@ -138,13 +138,12 @@ pub fn outcome(c: &mut Console, result: &Result<Report<'_>, FwError>) {
     match result {
         Ok(r) => say!(
             c,
-            "OK: serving image {} '{}' ({} of {}, {}x{}, part {}), crc32 {:#010x} at {:#010x}, READY set\n",
+            "OK: serving image {} '{}' ({} of {}, {}x8, part {}), crc32 {:#010x} at {:#010x}, READY set\n",
             r.loaded.bank(),
             r.name,
             r.loaded.bank().number() + 1,
             r.count,
             r.loaded.depth(),
-            r.width.bits(),
             r.part,
             r.loaded.crc32(),
             TABLE_BASE

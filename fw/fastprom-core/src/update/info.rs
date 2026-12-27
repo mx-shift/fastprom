@@ -26,6 +26,7 @@
 //! would make of the images (`TableSummary::intact`). Format 1 had neither.
 
 use crate::header::{AppHeader, Commit, Manifest, PAGE_LEN};
+use crate::layout::WIDTH;
 use crate::memmap::{APP_BASE, MANIFEST_BASE};
 use crate::regmap::FABRIC_ID;
 
@@ -117,7 +118,7 @@ pub fn build<B: Flash + Platform>(board: &B, id: &Identity) -> [u8; INFO_LEN] {
             }
             intact = t.intact;
             out.put32(t.depth);
-            out.put(&[t.width.bits(), t.count.get() as u8, 0, 0]);
+            out.put(&[WIDTH, t.count.get() as u8, 0, 0]);
             for crc in t.crcs {
                 out.put32(crc);
             }

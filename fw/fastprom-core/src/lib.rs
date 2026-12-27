@@ -56,4 +56,4 @@ pub use fabric::Fabric;
 pub use loader::{Loaded, Released};
 pub use regmap::{ReadReg, WriteReg};
 pub use select::SwitchSample;
-pub use table::{Image, ImageCount, ImageTable, TableSummary, Width};
+pub use table::{Image, ImageCount, ImageTable, TableSummary};

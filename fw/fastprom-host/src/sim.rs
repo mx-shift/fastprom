@@ -753,10 +753,7 @@ impl SimDevice {
         let g = s.config.geometry;
         let images: Vec<(String, Vec<u8>)> = (0..4u32)
             .map(|i| {
-                let words = pattern(g.depth as usize, 10 + i)
-                    .into_iter()
-                    .map(|w| w & Geometry::mask(g))
-                    .collect();
+                let words = pattern(g.depth as usize, 10 + i);
                 (format!("factory-{i}.bin"), words)
             })
             .collect();

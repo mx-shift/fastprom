@@ -63,7 +63,8 @@ def crc_vectors():
     cases.append(("all_ff_512", b"\xff" * 512))
 
     # Additions: the largest image the table holds, every byte value, the
-    # standard check string, an all-zero image and 4-bit data.
+    # standard check string, an all-zero image and bytes with only their low
+    # four bits set.
     rng = random.Random(20261104)
     cases.append(("rand65536", bytes(rng.getrandbits(8) for _ in range(65536))))
     cases.append(("bytes_0_255", bytes(range(256))))
@@ -106,8 +107,8 @@ TABLES = [
     ("t512x8_1", "512x8", 512, 8, [("palette", 1, None)]),
     ("t256x8_4", "256x8", 256, 8, [("random", 2, None), ("palette", 3, None),
                                     ("decode", 4, None), ("random", 5, 100)]),
-    ("t4096x4_2", "4096x4", 4096, 4, [("random", 6, None), ("decode", 7, None)]),
-    ("t2048x4_1", "2048x4", 2048, 4, [("palette", 8, 2000)]),
+    ("t512x8_2", "512x8", 512, 8, [("random", 6, None), ("decode", 7, None)]),
+    ("t256x8_1", "256x8", 256, 8, [("palette", 8, 200)]),
     ("tcase256x8_2", "256x8", 256, 8, [("bin", "DUMP.BIN", None), ("bin", "game.rom", 200)]),
     ("tbin512x8_2", "512x8", 512, 8,
      [("bin", "caf\u00e9-\u00fcber.bin", 500),
@@ -200,7 +201,7 @@ HEADERS = [
     ("app", "app_full", (48 * 1024 - 256, 21, (65535, 2, 300), "REV-B2", 7, True)),
     ("app", "app_pending", (5000, 22, (1, 0, 0), "ABCDEFGH", 1, False)),
     ("manifest", "man_512x8", (99944, 23, "512x8", "A", 1, True)),
-    ("manifest", "man_pending", (100 * 1024, 24, "4096x4-logic-pal", "Z", 2, False)),
+    ("manifest", "man_pending", (100 * 1024, 24, "256x8-logic-pal", "Z", 2, False)),
 ]
 
 

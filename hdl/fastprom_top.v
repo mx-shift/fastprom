@@ -8,7 +8,7 @@
 // GPIO-polling microcontroller cannot.
 //
 // Parameterised so one source tree covers the 20-pin catalogue:
-//   PROM_AW / DW      organisation (512x8, 256x8, 1024x4, ...)
+//   PROM_AW / DW      organisation (512x8, 256x8)
 //   NCE / CE_ACTIVE_LOW  number and polarity of chip-enable pins
 //   OPEN_COLLECTOR    output stage personality
 //   BANKW             extra high-order address bits that select between

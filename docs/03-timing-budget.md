@@ -253,8 +253,6 @@ N is the depth `tools/synth_matrix.py` measures (docs/synth-results.md).
 | 512x8 incompressible | 6 | 23.7 ns | 26.7 ns |
 | 512x8 x2 images, incompressible | 7 | 25.5 ns | 29.0 ns |
 | 512x8 x4 images, incompressible | 8 | 27.3 ns | 31.3 ns |
-| 2048x4 incompressible | 8 | 27.3 ns | 31.3 ns |
-| 4096x4 incompressible | 8 | 27.3 ns | 31.3 ns |
 
 | Parameter | avg routing | worst routing |
 |---|---:|---:|

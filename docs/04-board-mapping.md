@@ -12,28 +12,28 @@ What the board must commit to is *direction*, because the bus
 interface buffers are unidirectional. Fortunately the two mainstream
 organisations agree exactly on which pins are which direction:
 
-| Socket pin | 512x8 | 256x8 | 4096x4 | 2048x4 |
-|---:|---|---|---|---|
-| 1 | A0 | A0 | A8 | A7 |
-| 2 | A1 | A1 | A7 | A6 |
-| 3 | A2 | A2 | A6 | A5 |
-| 4 | A3 | A3 | A5 | A4 |
-| 5 | A4 | A4 | A4 | A3 |
-| 6 | D0 | D0 | A3 | A2 |
-| 7 | D1 | D1 | A2 | A1 |
-| 8 | D2 | D2 | A1 | A0 |
-| 9 | D3 | D3 | A0 | nCE0 |
-| 10 | GND | GND | GND | GND |
-| 11 | D4 | D4 | D3 | nCE2 |
-| 12 | D5 | D5 | D2 | nCE1 |
-| 13 | D6 | D6 | D1 | D3 |
-| 14 | D7 | D7 | D0 | D2 |
-| 15 | nCE0 | nCE0 | nCE0 | D1 |
-| 16 | A5 | nCE1 | nCE1 | D0 |
-| 17 | A6 | A5 | A11 | A10 |
-| 18 | A7 | A6 | A10 | A9 |
-| 19 | A8 | A7 | A9 | A8 |
-| 20 | VCC | VCC | VCC | VCC |
+| Socket pin | 512x8 | 256x8 |
+|---:|---|---|
+| 1 | A0 | A0 |
+| 2 | A1 | A1 |
+| 3 | A2 | A2 |
+| 4 | A3 | A3 |
+| 5 | A4 | A4 |
+| 6 | D0 | D0 |
+| 7 | D1 | D1 |
+| 8 | D2 | D2 |
+| 9 | D3 | D3 |
+| 10 | GND | GND |
+| 11 | D4 | D4 |
+| 12 | D5 | D5 |
+| 13 | D6 | D6 |
+| 14 | D7 | D7 |
+| 15 | nCE0 | nCE0 |
+| 16 | A5 | nCE1 |
+| 17 | A6 | A5 |
+| 18 | A7 | A6 |
+| 19 | A8 | A7 |
+| 20 | VCC | VCC |
 
 Data lines sit on pins 6-9 and 11-14 for both x8 parts, and
 everything else on 1-5 and 15-19. Pin 16 is the only pin that
@@ -45,13 +45,6 @@ The survey of these parts warns that confusing the two frames
 shorts an address line to an enable. Here it cannot: pin 16 always
 arrives at a buffer input and is only ever *interpreted* by the
 fabric.
-
-The 4096x4 and Harris 2048x4 frames move data lines into the input
-group, so they would need a lower board with direction-switchable
-buffers on pins 6-9. They are in the database, and
-`tools/gen_pins.py` refuses to generate constraints for them against
-a board that cannot support them rather than emitting something
-that would drive a host's address line.
 
 ## Boards
 

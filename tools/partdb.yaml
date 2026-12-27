@@ -7,7 +7,10 @@
 # outright that HM-7648/49 is "pin compatible with the 74S472/73" and Fujitsu
 # calls MB7124 "JEDEC approved pin out".
 #
-# Only five organisations ever shipped in a 20-pin bipolar DIP. Parts widely
+# Only five organisations ever shipped in a 20-pin bipolar DIP; this holds the
+# two 8-bit ones the board serves. The 4-bit ones (4096x4: 82S195, 63S1641,
+# Am27S41; 2048x4: Harris HM-7686/87) put address inputs on pins 6-9, where
+# the board drives data, so they would need different buffers. Parts widely
 # assumed to be 20-pin that are NOT: 82S137 (1024x4) and 82S185 / 63S841 /
 # MB7128 (2048x4) are 18-pin; 74S474 / 74S475 / 82S141 are 24-pin; 63S141 is
 # 256x4 16-pin.
@@ -131,87 +134,6 @@ parts:
       common:  { t_aa: 45, t_ea: 25, t_er: 25 }    # 82S135, 63S281, MB7118E
       slowest: { t_aa: 70, t_ea: 35, t_er: 30 }    # 74S471, 6309-1
     icc_ma: { typ: 100, max: 155 }
-
-  # ---------------------------------------------------------------------
-  4096x4:
-    description: >
-      A different pin frame: addresses run down from pin 1 and the data pins
-      run backwards, so pins 6-9 are addresses rather than data. Needs a
-      board variant - see docs/04-board-mapping.md. Note also that Fujitsu
-      MB7133/MB7134 claim equivalence to this but have an incompatible
-      pinout of their own.
-    depth: 4096
-    width: 4
-    address_bits: 12
-    ce_count: 2
-    ce_active_low: [true, true]
-    socket_pins:
-      1: A8
-      2: A7
-      3: A6
-      4: A5
-      5: A4
-      6: A3
-      7: A2
-      8: A1
-      9: A0
-      10: GND
-      11: D3
-      12: D2
-      13: D1
-      14: D0
-      15: nCE0
-      16: nCE1
-      17: A11
-      18: A10
-      19: A9
-      20: VCC
-    tristate_parts: [82S195, 82S195A, 63S1641, 63S1641A, Am27S41, Am27S41A, DM87S195, HM-76165]
-    open_collector_parts: [63S1640, Am27S40, MB7133]
-    timing_ns:
-      fastest: { t_aa: 35, t_ea: 25, t_er: 25 }    # 63S1641A, Am27S41A
-      common:  { t_aa: 50, t_ea: 25, t_er: 25 }
-      slowest: { t_aa: 60, t_ea: 40, t_er: 40 }    # HM-76165
-    icc_ma: { typ: 130, max: 175 }
-
-  # ---------------------------------------------------------------------
-  2048x4:
-    description: >
-      Harris only, with three active-low enables and yet another pin frame.
-      No verified industry equivalent - the "82S186/187" mapping circulating
-      in hobbyist lists is not in any Signetics or Harris databook. Needs a
-      board variant.
-    depth: 2048
-    width: 4
-    address_bits: 11
-    ce_count: 3
-    ce_active_low: [true, true, true]
-    socket_pins:
-      1: A7
-      2: A6
-      3: A5
-      4: A4
-      5: A3
-      6: A2
-      7: A1
-      8: A0
-      9: nCE0
-      10: GND
-      11: nCE2
-      12: nCE1
-      13: D3
-      14: D2
-      15: D1
-      16: D0
-      17: A10
-      18: A9
-      19: A8
-      20: VCC
-    tristate_parts: [HM-7687, MCM7687]
-    open_collector_parts: [HM-7686, MCM7686]
-    timing_ns:
-      common: { t_aa: 60, t_ea: 40, t_er: 40 }
-    icc_ma: { typ: 120, max: 170 }
 
 # Electrical envelope a replacement must meet to be a true drop-in for any
 # vendor's part in these sockets.
