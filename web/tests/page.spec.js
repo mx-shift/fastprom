@@ -181,6 +181,9 @@ test('recovery by default writes the update mode only; the firmware then goes ov
   await page.getByRole('button', { name: 'Power off' }).click();
   await page.getByRole('button', { name: 'Power on' }).click();
   await connect(page);
+  // No fabric yet, so no part: the images ask for one, of those a board supports.
+  await tab(page, 'ROM images');
+  await expect(page.locator('#img-part option')).toHaveText([/choose/, /^512x8 /, /^256x8 /]);
   await tab(page, 'Firmware');
   await page.locator('#u-part').selectOption('512x8');
   await page.locator('#update-btn').click();

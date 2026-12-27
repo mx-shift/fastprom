@@ -17,7 +17,7 @@ mask-ROM loader. This is how it is built; `10-updates.md` ("The web page",
 | Web Serial | `web/js/serial.js` | opens the adapter at 115200 8E1, gives the WebAssembly a `SerialLink` of four calls |
 | fake WebUSB, fake Web Serial | `web/js/sim-usb.js`, `web/js/sim-serial.js` | `navigator.usb`'s and `navigator.serial`'s shapes over the simulated board |
 | recovery loader | `fw/fastprom-recovery` | the AN3155 loader the page uploads into SRAM through the mask ROM (riscv32, `make fw-build`) |
-| site | `tools/mkweb.py` | copies `web/` and writes `parts.json` from `tools/partdb.yaml` |
+| site | `tools/mkweb.py` | copies `web/` and writes `parts.json`: the parts in `tools/partdb.yaml` that a board in `tools/boardmap.yaml` supports |
 | bundle | `tools/mkbundle.py` | `bundle/`: `manifest.json`, the application, each built part's fabric and manifest page, the recovery set |
 | tests | `fw/fastprom-host/tests`, `web/tests` | `cargo test`; Playwright in headless Chromium |
 
