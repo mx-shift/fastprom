@@ -86,11 +86,9 @@ fn bundle(board: &str) -> (Bundle, Vec<u8>, Vec<u8>, Vec<u8>) {
     (bundle::parse(&json).expect("manifest"), app, fabric, page)
 }
 
-/// `tools/partdb.yaml`'s keys, as the page has them from `parts.json`.
+/// The parts a board supports, as the page has them from `parts.json`.
 fn known() -> Vec<String> {
-    ["512x8", "256x8", "4096x4", "2048x4"]
-        .map(String::from)
-        .to_vec()
+    ["512x8", "256x8"].map(String::from).to_vec()
 }
 
 fn payloads(board: &str) -> (Bundle, AppPayload, FabricPayload) {

@@ -541,7 +541,7 @@ FAIL E40: loading the selected image: checking image 1: image 1 has CRC 0x..., b
 | 10-11 | image-select switch not read, or not steady across the 16 samples |
 | 20-29 | image table: too short, no magic (erased flash says so), version, header CRC, depth, width, count, text field, reserved bytes, truncated |
 | 30 | the switch selects an image the table does not have |
-| 40-41 | image CRC mismatch; a word wider than the table's width |
+| 40 | image CRC mismatch |
 | 50-57 | fabric: not configured or not FastPROM's ID, lost mid-load, READY would not clear, pointer probe, block RAM depth differs from the table, pointer reset, pointer did not advance, READY would not set |
 | 60-61 | HSE did not start; PLL did not lock (the core stays on HSI) |
 

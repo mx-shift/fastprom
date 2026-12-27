@@ -8,7 +8,7 @@
 use fastprom_core::crc32::crc32;
 use fastprom_core::header::Part;
 use fastprom_core::layout::{
-    ENTRY_LEN, HEADER_LEN, MAGIC, MAX_IMAGES, OFF_DIR, OFF_HEADER_CRC, PART_LEN, VERSION,
+    ENTRY_LEN, HEADER_LEN, MAGIC, MAX_IMAGES, OFF_DIR, OFF_HEADER_CRC, PART_LEN, VERSION, WIDTH,
 };
 use fastprom_core::{Bank, ImageTable};
 
@@ -102,7 +102,7 @@ pub fn current(table: &[u8]) -> Result<(Geometry, String, Vec<Current>), String>
     let t = ImageTable::parse(table).map_err(|e| e.to_string())?;
     let g = Geometry {
         depth: t.depth(),
-        width: t.width().bits(),
+        width: WIDTH,
     };
     let images = (0..t.count().get() as u8)
         .filter_map(Bank::new)

@@ -328,13 +328,13 @@ def write_docs(db, bm):
          "interface buffers are unidirectional. Fortunately the two mainstream",
          "organisations agree exactly on which pins are which direction:",
          "",
-         "| Socket pin | 512x8 | 256x8 | 4096x4 | 2048x4 |",
-         "|---:|---|---|---|---|"]
+         "| Socket pin | 512x8 | 256x8 |",
+         "|---:|---|---|"]
 
     parts = db["parts"]
     for pin in range(1, 21):
         cells = []
-        for name in ("512x8", "256x8", "4096x4", "2048x4"):
+        for name in ("512x8", "256x8"):
             cells.append(parts[name]["socket_pins"].get(pin, "-"))
         L.append(f"| {pin} | " + " | ".join(cells) + " |")
 
@@ -350,13 +350,6 @@ def write_docs(db, bm):
         "shorts an address line to an enable. Here it cannot: pin 16 always",
         "arrives at a buffer input and is only ever *interpreted* by the",
         "fabric.",
-        "",
-        "The 4096x4 and Harris 2048x4 frames move data lines into the input",
-        "group, so they would need a lower board with direction-switchable",
-        "buffers on pins 6-9. They are in the database, and",
-        "`tools/gen_pins.py` refuses to generate constraints for them against",
-        "a board that cannot support them rather than emitting something",
-        "that would drive a host's address line.",
         "",
         "## Boards",
         "",

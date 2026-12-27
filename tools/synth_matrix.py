@@ -16,16 +16,11 @@ import shutil
 import subprocess
 import sys
 
-# The only organisations that ever shipped in a 20-pin bipolar DIP. Several
-# parts commonly assumed to be 20-pin are not: 82S137 (1024x4), 82S185 and
-# 63S841 (2048x4) and MB7128 are 18-pin, and 74S474/475 are 24-pin.
-#
+# The organisations the board serves, and the multi-image builds.
 # (label, address width, data width, representative parts)
 ORGS = [
     ("256x8",        8,  8, "82S135, 74S471, 63S281, 6309, MB7118"),
     ("512x8",        9,  8, "82S147, 74S472, 6349, 63S481, HM-7649, MB7124"),
-    ("2048x4",      11,  4, "HM-7686/7687 (Harris only)"),
-    ("4096x4",      12,  4, "82S195, 63S1641, Am27S41 (different pin frame)"),
     ("512x8 x2 img", 10, 8, "two selectable 512x8 images"),
     ("512x8 x4 img", 11, 8, "four selectable 512x8 images"),
 ]

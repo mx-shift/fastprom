@@ -2,8 +2,9 @@
 """Assemble the update page's static files (docs/12-web.md).
 
 Copies web/ (less its tests) into the output directory and writes
-parts.json from tools/partdb.yaml: each part's organisation, which the page
-checks ROM files against, and the chips it stands in for. The WebAssembly
+parts.json from tools/partdb.yaml: each part a board supports
+(tools/boardmap.yaml), with its organisation, which the page checks ROM
+files against, and the chips it stands in for. The WebAssembly
 (pkg/) and the update bundle (bundle/) are written beside them by `make web`.
 
 usage: mkweb.py --out build/web
@@ -37,18 +38,21 @@ def main():
             shutil.copyfile(s, d)
     with open(os.path.join(REPO, "tools", "partdb.yaml")) as fh:
         db = yaml.safe_load(fh)["parts"]
+    with open(os.path.join(REPO, "tools", "boardmap.yaml")) as fh:
+        boards = yaml.safe_load(fh)["boards"].values()
+    supported = {k for b in boards for k in b.get("supports", [])}
     parts = {
         key: {
             "depth": p["depth"],
             "width": p["width"],
             "chips": [str(c) for c in p.get("tristate_parts", []) + p.get("open_collector_parts", [])],
         }
-        for key, p in db.items()
+        for key, p in db.items() if key in supported
     }
     with open(os.path.join(args.out, "parts.json"), "w") as fh:
         json.dump(parts, fh, indent=1)
         fh.write("\n")
-    print(f"{args.out}: page from web/, {len(parts)} parts from tools/partdb.yaml")
+    print(f"{args.out}: page from web/, {len(parts)} supported parts from tools/partdb.yaml")
 
 
 if __name__ == "__main__":

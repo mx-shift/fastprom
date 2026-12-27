@@ -17,7 +17,7 @@ fn parses_every_tool_written_table() {
         let table = ImageTable::parse(&t.bytes).unwrap_or_else(|e| panic!("{}: {e}", t.name));
         assert_eq!(table.part(), t.part, "{}", t.name);
         assert_eq!(table.depth(), t.depth, "{}", t.name);
-        assert_eq!(table.width().bits(), t.width, "{}", t.name);
+        assert_eq!(t.width, 8, "{}", t.name);
         assert_eq!(table.count().get() as usize, t.images.len(), "{}", t.name);
         for (i, want) in t.images.iter().enumerate() {
             let bank = Bank::new(i as u8).expect("bank");

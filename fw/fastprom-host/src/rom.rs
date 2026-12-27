@@ -18,7 +18,7 @@
 //! (signs, underscores) are not taken here.
 
 use fastprom_core::crc32::crc32;
-use fastprom_core::layout::ENTRY_NAME_LEN;
+use fastprom_core::layout::{ENTRY_NAME_LEN, WIDTH};
 
 /// A part's organisation: words, and bits per word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,29 +28,22 @@ pub struct Geometry {
 }
 
 impl Geometry {
-    /// The bits a word may use.
-    pub const fn mask(self) -> u8 {
-        if self.width >= 8 {
-            0xFF
-        } else {
-            (1u8 << self.width) - 1
-        }
-    }
-
     /// An organisation the image table holds.
     ///
     /// # Errors
     ///
     /// For a depth that is not a power of two from 16 to 65536, or a width
-    /// that is not 4 or 8.
+    /// that is not 8.
     pub fn new(depth: u32, width: u8) -> Result<Self, String> {
         if !depth.is_power_of_two() || !(16..=65536).contains(&depth) {
             return Err(format!(
                 "a depth of {depth} words: the image table holds a power of two from 16 to 65536"
             ));
         }
-        if width != 4 && width != 8 {
-            return Err(format!("{width}-bit words: the image table holds 4 or 8"));
+        if width != WIDTH {
+            return Err(format!(
+                "{width}-bit words: the image table holds 8-bit words"
+            ));
         }
         Ok(Self { depth, width })
     }
@@ -142,11 +135,9 @@ pub fn parse(file_name: &str, bytes: &[u8], g: Geometry) -> Result<Rom, String> 
     if words.is_empty() {
         return Err("the file is empty".into());
     }
-    let mask = u32::from(g.mask());
-    if let Some((at, w)) = words.iter().enumerate().find(|(_, &w)| w > mask) {
+    if let Some((at, w)) = words.iter().enumerate().find(|(_, &w)| w > 0xFF) {
         return Err(format!(
-            "word {at} is {w:#x}, wider than the part's {} bits",
-            g.width
+            "word {at} is {w:#x}, wider than the part's {WIDTH} bits"
         ));
     }
     if words.len() > g.depth as usize {
@@ -158,7 +149,7 @@ pub fn parse(file_name: &str, bytes: &[u8], g: Geometry) -> Result<Rom, String> 
     }
     let given = words.len();
     let mut out: Vec<u8> = words.into_iter().map(|w| w as u8).collect();
-    out.resize(g.depth as usize, mask as u8);
+    out.resize(g.depth as usize, 0xFF);
     let crc = crc32(&out);
     Ok(Rom {
         name: stored_name(file_name),
@@ -170,7 +161,7 @@ pub fn parse(file_name: &str, bytes: &[u8], g: Geometry) -> Result<Rom, String> 
 
 /// A blank image: every word all ones, an unprogrammed PROM.
 pub fn blank(g: Geometry) -> Rom {
-    let words = vec![g.mask(); g.depth as usize];
+    let words = vec![0xFF; g.depth as usize];
     let crc = crc32(&words);
     Rom {
         name: "(blank)".into(),

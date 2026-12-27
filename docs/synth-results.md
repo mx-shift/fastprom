@@ -14,12 +14,6 @@ sets the combinational delay through the ROM.
 | 512x8 | 4096 | decode | 8 | 1 | yes | 82S147, 74S472, 6349, 63S481, HM-7649, MB7124 |
 | 512x8 | 4096 | palette | 4 | 1 | yes | 82S147, 74S472, 6349, 63S481, HM-7649, MB7124 |
 | 512x8 | 4096 | random | 539 | 6 | yes | 82S147, 74S472, 6349, 63S481, HM-7649, MB7124 |
-| 2048x4 | 8192 | decode | 4 | 1 | yes | HM-7686/7687 (Harris only) |
-| 2048x4 | 8192 | palette | 4 | 1 | yes | HM-7686/7687 (Harris only) |
-| 2048x4 | 8192 | random | 1001 | 8 | yes | HM-7686/7687 (Harris only) |
-| 4096x4 | 16384 | decode | 4 | 1 | yes | 82S195, 63S1641, Am27S41 (different pin frame) |
-| 4096x4 | 16384 | palette | 4 | 1 | yes | 82S195, 63S1641, Am27S41 (different pin frame) |
-| 4096x4 | 16384 | random | 1910 | 8 | yes | 82S195, 63S1641, Am27S41 (different pin frame) |
 | 512x8 x2 img | 8192 | decode | 8 | 1 | yes | two selectable 512x8 images |
 | 512x8 x2 img | 8192 | palette | 4 | 1 | yes | two selectable 512x8 images |
 | 512x8 x2 img | 8192 | random | 1013 | 7 | yes | two selectable 512x8 images |

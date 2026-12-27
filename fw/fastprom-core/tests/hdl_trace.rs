@@ -75,7 +75,6 @@ fn emit(name: &str, aw: u32, dw: u32, bank: u8) {
 fn emit_load_traces() {
     emit("load", 9, 8, 0); // 512x8
     emit("load", 8, 8, 3); // 256x8, bank 3
-    emit("load", 12, 4, 1); // 4096x4
     emit("load", 4, 8, 2); // the smallest depth
 }
 

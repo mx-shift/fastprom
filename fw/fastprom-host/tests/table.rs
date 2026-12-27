@@ -124,10 +124,6 @@ const G512: Geometry = Geometry {
     depth: 512,
     width: 8,
 };
-const G4K4: Geometry = Geometry {
-    depth: 4096,
-    width: 4,
-};
 
 #[test]
 fn rom_files_are_checked_against_the_part() {
@@ -138,13 +134,11 @@ fn rom_files_are_checked_against_the_part() {
     let r = rom::parse("a.bin", &[0; 100], G512).unwrap();
     assert_eq!((r.given, r.padded()), (100, 412));
     assert!(r.words[100..].iter().all(|&w| w == 0xFF));
-    let r = rom::parse("n.bin", &[1; 10], G4K4).unwrap();
-    assert!(r.words[10..].iter().all(|&w| w == 0x0F));
     // Too long, too wide, empty.
     let e = rom::parse("a.bin", &[0; 513], G512).unwrap_err();
     assert!(e.contains("513 words"), "{e}");
-    let e = rom::parse("n.bin", &[0x10], G4K4).unwrap_err();
-    assert!(e.contains("wider than the part's 4 bits"), "{e}");
+    let e = rom::parse("n.hex", b"1ff\n", G512).unwrap_err();
+    assert!(e.contains("wider than the part's 8 bits"), "{e}");
     assert!(rom::parse("a.bin", &[], G512).is_err());
     // A case or extension the tool would read as text is binary here.
     assert_eq!(
@@ -230,7 +224,7 @@ fn builder_refuses_what_the_table_cannot_hold() {
         "p",
         Geometry {
             depth: 512,
-            width: 5
+            width: 4
         },
         &[("a", &w)]
     )

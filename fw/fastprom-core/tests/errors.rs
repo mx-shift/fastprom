@@ -150,16 +150,6 @@ fn failure_codes_are_unique_and_in_range() {
             },
         }
         .into(),
-        LoadError::Image {
-            bank,
-            source: ImageError::WordTooWide {
-                bank,
-                index: 0,
-                value: 0x10,
-                width: 4,
-            },
-        }
-        .into(),
     ];
     all.extend(
         fabric

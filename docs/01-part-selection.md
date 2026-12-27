@@ -12,9 +12,9 @@ the level translators from `02-electrical.md` in the path, the AG32 needs:
 
 | Function | Pins | Notes |
 |---|---:|---|
-| Address inputs | up to 11 | 10 for 1024x4, 9 for 512x8 |
+| Address inputs | up to 9 | 9 for 512x8, 8 for 256x8 |
 | Chip enables | 1-4 | part dependent |
-| Data lines | 4-8 | |
+| Data lines | 8 | |
 | Data buffer output enable | 1 | drives the '245 OE |
 | UART programming and recovery | 2 | TX/RX; on the stack they also read the two image-select bits |
 | USB D+/D- | 2 | hard PHY, fixed pins |

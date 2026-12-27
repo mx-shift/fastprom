@@ -21,7 +21,7 @@ Binary layout, all integers little-endian u32:
   0x000  magic        0x4650524d ('FPRM')
   0x004  version      1
   0x008  depth        words per image, a power of two, 16..65536
-  0x00c  width        bits per word, 4 or 8
+  0x00c  width        bits per word, 8
   0x010  image_count  1, 2 or 4 (two image-select switches)
   0x014  part[28]     the part: its tools/partdb.yaml key (e.g. "512x8"),
                       ASCII, NUL padded, NUL terminated
@@ -151,7 +151,7 @@ def main():
                     help="the part: a tools/partdb.yaml key, e.g. 512x8")
     ap.add_argument("--depth", type=int,
                     help="words per image; must be the part's (default: the part's)")
-    ap.add_argument("--width", type=int, choices=(4, 8),
+    ap.add_argument("--width", type=int, choices=(8,),
                     help="bits per word; must be the part's (default: the part's)")
     ap.add_argument("--out", required=True,
                     help="output path: .bin (binary table, for the firmware) or .c")

@@ -50,11 +50,10 @@ def main():
     ap.add_argument("--out", required=True, help="output path (.hex or .bin)")
     args = ap.parse_args()
 
-    if args.width not in (4, 8):
-        sys.exit("width must be 4 or 8 (bipolar PROMs are x4 or x8)")
+    if args.width != 8:
+        sys.exit("width must be 8: every part a board supports is 8 bits wide")
 
     words = GENERATORS[args.kind](args.depth, args.width, args.seed)
-    digits = 1 if args.width == 4 else 2
 
     if args.out.endswith(".bin"):
         with open(args.out, "wb") as fh:
@@ -62,7 +61,7 @@ def main():
     else:
         with open(args.out, "w") as fh:
             for w in words:
-                fh.write(f"{w:0{digits}x}\n")
+                fh.write(f"{w:02x}\n")
 
     print(f"{args.out}: {args.kind} {args.depth}x{args.width}, seed {args.seed}")
 

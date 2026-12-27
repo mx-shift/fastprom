@@ -4,7 +4,7 @@ use crate::error::{BootError, LoadError};
 use crate::fabric::Fabric;
 use crate::loader::{Loaded, Released};
 use crate::select::{decide, SwitchSample};
-use crate::table::{ImageTable, Width};
+use crate::table::ImageTable;
 
 /// What was loaded, for the boot report.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,8 +15,6 @@ pub struct Report<'a> {
     pub name: &'a str,
     /// The part the table was built for.
     pub part: &'a str,
-    /// Bits per word.
-    pub width: Width,
     /// Images in the table.
     pub count: u32,
 }
@@ -42,7 +40,6 @@ pub fn boot<'a, F: Fabric>(
         loaded,
         name: image.name(),
         part: table.part(),
-        width: table.width(),
         count: table.count().get(),
     })
 }
