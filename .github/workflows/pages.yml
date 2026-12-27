@@ -1,0 +1,52 @@
+# The update page on GitHub Pages (the gh-pages branch): the page as main
+# has it, with the bundle - firmware, DFU stage, recovery loader, fabrics -
+# of the latest firmware release that has its fabric. On a push to main that
+# changes the page, by hand from the Actions tab, and from
+# scripts/release_fabric.sh --upload once a release has its fabric.
+# scripts/publish_pages.sh does the work, browser tests first.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - web/**
+      - fw/**
+      - tools/mkweb.py
+      - tools/mkbundle.py
+      - tools/partdb.yaml
+      - tools/boardmap.yaml
+      - tools/rust/**
+      - Makefile
+      - scripts/publish_pages.sh
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      FW_ENGINE: docker
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq python3-yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Rust image
+        run: make fw-image
+
+      - name: Build, test and publish
+        run: scripts/publish_pages.sh --push

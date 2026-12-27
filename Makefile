@@ -159,6 +159,9 @@ WEB_OUT    := build/web
 WEB_WASM   := fw/target/$(WEB_TARGET)/web/fastprom_web.wasm
 # Where each part's BRAM-mode bitstream is looked for (tools/ag32/run_flow.sh).
 WEB_FABRICS ?= build/ag32
+# A ready-made bundle directory to use instead of building one: a release's
+# (scripts/publish_pages.sh).
+WEB_BUNDLE ?=
 # The browser tests: Playwright's own image, pinned; the npm package in
 # web/tests/package-lock.json is the same version.
 PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v1.64.0-noble
@@ -169,7 +172,9 @@ web:
 	$(FW_RUN) sh -c 'cargo build -q --profile web --target $(WEB_TARGET) -p fastprom-web && \
 		wasm-bindgen --target web --no-typescript --remove-name-section --remove-producers-section --out-dir /w/$(WEB_OUT)/pkg /w/$(WEB_WASM)'
 	python3 tools/mkweb.py --out $(WEB_OUT)
-	@if [ -f $(FW_OUT)/fastprom-ag32.bin ]; then \
+	@if [ -n "$(WEB_BUNDLE)" ]; then \
+		rm -rf $(WEB_OUT)/bundle && cp -r $(WEB_BUNDLE) $(WEB_OUT)/bundle; \
+	elif [ -f $(FW_OUT)/fastprom-ag32.bin ]; then \
 		python3 tools/mkbundle.py --app $(FW_OUT)/fastprom-ag32.bin --dfu $(FW_OUT)/fastprom-dfu.bin \
 			--loader $(FW_OUT)/fastprom-recovery.bin --fabric-dir $(WEB_FABRICS) --out $(WEB_OUT)/bundle; \
 	else \
