@@ -18,8 +18,9 @@
 #                                   for each part
 #   fastprom-web-<VERSION>.zip      the page, now with the fabrics
 #   SHA256SUMS                      the release's, with both zips updated
-# --upload replaces the release's fastprom-web zip and SHA256SUMS and adds
-# the fabric zip (gh release upload --clobber).
+# --upload replaces the release's fastprom-web zip and SHA256SUMS, adds
+# the fabric zip (gh release upload --clobber) and starts the pages
+# workflow, which puts the release's bundle on GitHub Pages.
 #
 # Environment: AGRV_PIO (default /opt/agm/AgRV_pio).
 set -euo pipefail
@@ -118,6 +119,10 @@ if [ "$UPLOAD" = --upload ]; then
     gh release upload "$TAG" --clobber \
         "$OUT/fastprom-fabric-$VERSION.zip" "$OUT/fastprom-web-$VERSION.zip" "$OUT/SHA256SUMS"
     echo "release_fabric: uploaded to $TAG"
+    # the page on GitHub Pages takes its bundle from the latest release with
+    # its fabric (.github/workflows/pages.yml)
+    gh workflow run pages.yml --ref main
+    echo "release_fabric: started the pages workflow"
 else
     echo "release_fabric: not uploaded; rerun with --upload to add them to $TAG"
 fi

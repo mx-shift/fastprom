@@ -296,5 +296,14 @@ SDK), so it offers firmware only. `scripts/release_fabric.sh`, run at the
 tag on a machine with the SDK, builds the BRAM fabric for each part, rebuilds
 the page with them in its bundle, runs the browser tests, and with
 `--upload` adds `fastprom-fabric-<version>.zip` to the release and replaces
-the page zip (`06-build-and-flash.md`, "Releases"). Nothing is deployed:
-where the page is hosted is not decided.
+the page zip (`06-build-and-flash.md`, "Releases").
+
+The page is hosted on GitHub Pages, from the `gh-pages` branch, at
+https://mx-shift.github.io/fastprom/. `.github/workflows/pages.yml` runs
+`scripts/publish_pages.sh --push`: the page as built from `main`, with the
+bundle of the latest firmware release that has its fabric, taken from that
+release's page zip and checked against its `SHA256SUMS`. The browser tests
+run against it first, the published-bundle ones included, and the result
+is a new commit on `gh-pages`. It runs on a push to `main` that changes the
+page, by hand from the Actions tab, and from `release_fabric.sh --upload`.
+Without `--push` the script builds and tests the same page locally.

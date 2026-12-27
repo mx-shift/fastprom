@@ -670,8 +670,10 @@ released, not a local rebuild), builds the BRAM fabric for each part the
 upper board supports, rebuilds the page with the fabrics in its bundle,
 runs the browser tests, and with `--upload` adds
 `fastprom-fabric-<VERSION>.zip` and replaces the page's zip and
-`SHA256SUMS` (`gh release upload --clobber`). It refuses unless HEAD is the
-tag and the tree is clean. The release has no combined flash image:
+`SHA256SUMS` (`gh release upload --clobber`), then starts the pages
+workflow, which puts the page on GitHub Pages with this release's bundle
+(`12-web.md`, "Release"). It refuses unless HEAD is the tag and the tree is
+clean. The release has no combined flash image:
 `make fw-batch` needs AGM's `gen_batch` too.
 
 Every push to `main` and every pull request runs `.github/workflows/ci.yml`:
